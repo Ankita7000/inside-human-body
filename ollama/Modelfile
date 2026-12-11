@@ -1,0 +1,7 @@
+# Project-scoped Ollama configuration for inside-human-body.
+# Shares base weights with qwen3:30b-a3b while enforcing a 32K context window
+# required for single-file Three.js scene edits over /v1.
+FROM qwen3:30b-a3b
+
+PARAMETER num_ctx 32768
+PARAMETER temperature 0.2

@@ -1,0 +1,2414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inside Human Body · Walk-In Living Cavern &amp; Kid Explorer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --hud-bg: rgba(16, 12, 24, 0.84);
+      --hud-border: rgba(251, 191, 36, 0.28);
+      --accent: #38bdf8;
+      --gold: #fbbf24;
+      --mint: #34d399;
+      --rose: #fb7185;
+      --text-main: #f8fafc;
+      --text-dim: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a0c16;
+      color: var(--text-main);
+      font-family: "Avenir Next", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+
+    canvas { position: fixed; inset: 0; display: block; }
+    #viewport { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
+    #viewport.dragging { cursor: grabbing; }
+
+    /* Left Control Dock */
+    .hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      width: 274px;
+      max-height: calc(100vh - 28px);
+      overflow-y: auto;
+      background: var(--hud-bg);
+      border: 1px solid var(--hud-border);
+      border-radius: 16px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      z-index: 12;
+    }
+
+    .hud-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 13.5px;
+      font-weight: 800;
+    }
+
+    .hud.collapsed .hud-header { border-bottom: none; }
+    .hud.collapsed .hud-body { display: none; }
+
+    .hud-title { display: flex; align-items: center; gap: 8px; }
+    .hud-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--rose); box-shadow: 0 0 10px var(--rose);
+    }
+
+    .collapse-btn {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff; border-radius: 8px; width: 26px; height: 26px;
+      cursor: pointer; font-size: 15px; line-height: 22px; text-align: center;
+    }
+
+    .hud-body {
+      padding: 11px 13px 13px;
+      display: flex; flex-direction: column; gap: 10px;
+      font-size: 12px;
+    }
+
+    .control-group { display: flex; flex-direction: column; gap: 6px; }
+    .control-label {
+      display: flex; justify-content: space-between;
+      color: var(--text-dim); font-size: 10px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+
+    .mode-switch, .station-row, .preset-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    }
+
+    .kid-actions {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px;
+    }
+
+    .mode-btn, .mini-btn, .preset-btn {
+      padding: 7px 8px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-main); font-size: 11.5px; font-weight: 700;
+      cursor: pointer; transition: all 0.15s ease;
+    }
+
+    .mode-btn:hover, .mini-btn:hover, .preset-btn:hover { background: rgba(255, 255, 255, 0.15); }
+    .mode-btn.active, .preset-btn.active { background: rgba(56, 189, 248, 0.24); border-color: var(--accent); color: #fff; }
+    .mode-btn.game-active { background: rgba(251, 191, 36, 0.26); border-color: var(--gold); color: #fef3c7; }
+    .mini-btn.active { background: rgba(52, 211, 153, 0.22); border-color: var(--mint); color: #fff; }
+
+    .kid-btn {
+      padding: 8px 4px; border-radius: 10px;
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      background: rgba(251, 191, 36, 0.14);
+      color: #fef3c7; font-size: 11.5px; font-weight: 800;
+      cursor: pointer; text-align: center;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .kid-btn:hover { background: rgba(251, 191, 36, 0.28); transform: translateY(-1px); }
+    .kid-btn.running { background: rgba(251, 113, 133, 0.35); border-color: var(--rose); color: #fff; }
+
+    .controls-hint {
+      padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-dim); font-size: 10.5px; line-height: 1.4;
+    }
+
+    /* Top Center Banner (Tour / Kid Game / Live Action Status) */
+    .top-banner {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(16, 12, 26, 0.92);
+      border: 1.5px solid rgba(251, 191, 36, 0.6);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      z-index: 16;
+      max-width: min(680px, calc(100vw - 320px));
+    }
+
+    .top-banner.visible { display: flex; }
+
+    .banner-badge {
+      padding: 3px 10px; border-radius: 999px;
+      background: rgba(251, 191, 36, 0.22);
+      border: 1px solid rgba(251, 191, 36, 0.6);
+      color: #fde68a; font-size: 11.5px; white-space: nowrap;
+    }
+
+    .banner-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #fff; border-radius: 999px;
+      padding: 4px 12px; font-size: 11.5px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+
+    .banner-btn:hover { background: rgba(255, 255, 255, 0.24); }
+
+    /* Live Vitals Pill (shows BPM during Run, Breath phase during Breath, Food stage during Eat) */
+    .vitals-pill {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(16, 12, 26, 0.86);
+      border: 1px solid rgba(251, 113, 133, 0.42);
+      backdrop-filter: blur(10px);
+      font-size: 12px;
+      font-weight: 800;
+      z-index: 14;
+    }
+
+    .vitals-bpm { color: #fda4af; }
+    .vitals-breath { color: #7dd3fc; }
+
+    /* Bottom-Center Live Subtitle Bar (shows exactly what Kokoro is saying) */
+    .subtitle-bar {
+      position: fixed;
+      bottom: 18px;
+      left: 43%;
+      transform: translateX(-50%);
+      max-width: min(460px, calc(100vw - 740px));
+      padding: 10px 18px;
+      border-radius: 14px;
+      background: rgba(12, 10, 22, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(10px);
+      color: #f8fafc;
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      text-align: center;
+      z-index: 14;
+      display: none;
+    }
+
+    .subtitle-bar.visible { display: block; }
+
+    /* Bottom-Right Clean Inspector Card */
+    .inspector-card {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      width: 396px;
+      max-height: calc(100vh - 92px);
+      overflow-y: auto;
+      background: rgba(16, 12, 26, 0.92);
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 18px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+      padding: 16px 18px;
+      z-index: 14;
+      display: none;
+    }
+
+    .inspector-card.visible { display: block; }
+
+    .inspector-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .inspector-name { font-size: 19px; font-weight: 800; color: #fff; }
+    .inspector-system {
+      display: inline-block; margin-top: 4px; padding: 3px 9px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc; font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+    }
+
+    .inspector-close {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff; border-radius: 8px; width: 28px; height: 28px; cursor: pointer; font-size: 16px;
+    }
+
+    .act-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+    .act-tab {
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text-dim); border-radius: 9px; padding: 7px 6px;
+      font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .act-tab.active { background: rgba(251, 191, 36, 0.22); border-color: var(--gold); color: #fef3c7; }
+
+    .inspector-fn { margin: 11px 0 0; color: #f1f5f9; font-size: 13.5px; line-height: 1.55; }
+
+    .inspector-section { margin-top: 11px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+    .inspector-label { color: var(--text-dim); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 7px; }
+    .legend-list { display: flex; flex-direction: column; gap: 6px; }
+    .legend-item {
+      display: flex; align-items: flex-start; gap: 9px;
+      padding: 6px 8px; border-radius: 9px;
+      background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px; line-height: 1.38; color: #e2e8f0;
+    }
+    .legend-swatch {
+      width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; margin-top: 3px;
+      box-shadow: 0 0 8px currentColor;
+    }
+    .legend-swatch.arrow { border-radius: 2px; transform: rotate(45deg); width: 9px; height: 9px; margin-top: 4px; }
+    .legend-item strong { color: #fff; }
+    .chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .neighbor-chip {
+      padding: 5px 10px; border-radius: 999px;
+      background: rgba(52, 211, 153, 0.16); border: 1px solid rgba(52, 211, 153, 0.42);
+      color: #6ee7b7; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .neighbor-chip:hover { background: rgba(52, 211, 153, 0.3); color: #fff; }
+
+    .inspector-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 11px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+
+    .hover-tooltip {
+      position: fixed; top: 0; left: 0; padding: 6px 10px; border-radius: 10px;
+      background: rgba(16, 12, 26, 0.92); border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #fff; font-size: 12px; font-weight: 700; pointer-events: none; z-index: 20;
+      display: none; align-items: center; gap: 7px; white-space: nowrap;
+    }
+    .hover-tooltip.visible { display: flex; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewport"></div>
+
+  <aside id="hud" class="hud">
+    <div class="hud-header">
+      <div class="hud-title"><span class="hud-dot"></span><span>Inside the Body</span></div>
+      <button id="collapseBtn" class="collapse-btn" type="button" title="Toggle HUD">−</button>
+    </div>
+    <div class="hud-body">
+      <div class="control-group">
+        <div class="control-label"><span>Mode</span></div>
+        <div class="mode-switch">
+          <button id="exploreModeBtn" class="mode-btn active" type="button">Walk-In Room</button>
+          <button id="gameModeBtn" class="mode-btn" type="button">★ Kid Game!</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label"><span>Watch It Work!</span></div>
+        <div class="kid-actions">
+          <button id="eatAppleBtn" class="kid-btn" type="button">🍎 Eat!</button>
+          <button id="deepBreathBtn" class="kid-btn" type="button">💨 Breath!</button>
+          <button id="runHeartBtn" class="kid-btn" type="button">💓 Run!</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label"><span>Museum Guide &amp; Voice</span></div>
+        <div class="station-row">
+          <button id="prevStationBtn" class="mini-btn" type="button">← Prev (B)</button>
+          <button id="nextStationBtn" class="mini-btn" type="button">Next (N) →</button>
+        </div>
+        <div class="station-row">
+          <button id="tourToggleBtn" class="mini-btn" type="button">Tour: Off (T)</button>
+          <button id="voiceToggleBtn" class="mini-btn active" type="button">🔊 Voice: On</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label"><span>Step Inside a Room</span></div>
+        <div class="preset-grid">
+          <button class="preset-btn active" data-preset="2" type="button">1 · Heart Room</button>
+          <button class="preset-btn" data-preset="3" type="button">2 · Tummy Room</button>
+          <button class="preset-btn" data-preset="4" type="button">3 · Kidney Wall</button>
+          <button class="preset-btn" data-preset="1" type="button">4 · Complete Body</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label"><span>Zoom &amp; Reset</span></div>
+        <div class="station-row">
+          <button id="zoomInBtn" class="mini-btn" type="button">🔍+ Zoom In</button>
+          <button id="zoomOutBtn" class="mini-btn" type="button">🔍− Zoom Out</button>
+        </div>
+        <div class="station-row">
+          <button id="fullBodyBtn" class="mini-btn" type="button">🧍 Complete Body</button>
+          <button id="resetViewBtn" class="mini-btn" type="button">↺ Reset (R)</button>
+        </div>
+      </div>
+
+      <div class="controls-hint">
+        Scroll or <code>+</code>/<code>−</code> zoom · Drag to look · <code>WASD</code> walk · <code>T</code> tour · <code>R</code> reset · <code>Space</code> pause
+      </div>
+    </div>
+  </aside>
+
+  <div id="vitalsPill" class="vitals-pill">
+    <span id="vitalsBpm" class="vitals-bpm">💓 72 BPM</span>
+    <span id="vitalsBreath" class="vitals-breath">💨 Calm Breath</span>
+  </div>
+
+  <div id="topBanner" class="top-banner" role="status">
+    <span id="bannerBadge" class="banner-badge">★ 0 / 6</span>
+    <span id="bannerText">Can you tap the Heart?</span>
+    <button id="bannerModeBtn" class="banner-btn" type="button" style="display:none;background:rgba(56,189,248,0.22);border-color:rgba(56,189,248,0.6);color:#e0f2fe;">Switch to Cutaway</button>
+    <button id="bannerActionBtn" class="banner-btn" type="button">Pause ⏸</button>
+  </div>
+
+  <div id="subtitleBar" class="subtitle-bar" aria-live="polite"></div>
+
+  <section id="inspectorCard" class="inspector-card" aria-live="polite">
+    <div class="inspector-header">
+      <div>
+        <div id="inspectorName" class="inspector-name">Heart</div>
+        <span id="inspectorSystem" class="inspector-system">Cardiovascular</span>
+      </div>
+      <button id="inspectorCloseBtn" class="inspector-close" type="button" title="Close (Esc)">×</button>
+    </div>
+    <div class="act-tabs">
+      <button class="act-tab active" data-act="1" type="button">1. Meet It</button>
+      <button class="act-tab" data-act="2" type="button">2. Neighbors</button>
+      <button class="act-tab" data-act="3" type="button">3. How It Works</button>
+    </div>
+    <p id="inspectorFn" class="inspector-fn"></p>
+    <div id="inspectorLegendSection" class="inspector-section">
+      <div class="inspector-label">Chambers &amp; Flow Key</div>
+      <div id="inspectorLegend" class="legend-list"></div>
+    </div>
+    <div class="inspector-section">
+      <div class="inspector-label">Connected Neighbors</div>
+      <div id="inspectorNeighbors" class="chip-list"></div>
+    </div>
+    <div class="inspector-actions">
+      <button id="speakNowBtn" class="mini-btn" type="button">🔊 Replay Voice</button>
+      <button id="contextModeBtn" class="mini-btn active" type="button">Spotlight: On</button>
+    </div>
+  </section>
+
+  <div id="hoverTooltip" class="hover-tooltip"><span id="hoverName"></span></div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // --- 1. Renderer & Warm Living-Cavern Scene ---
+    const container = document.getElementById("viewport");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1b0c18);
+    scene.fog = new THREE.FogExp2(0x1b0c18, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.05, 160);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.24;
+    renderer.localClippingEnabled = true;
+    container.appendChild(renderer.domElement);
+
+    // Warm organic interior lighting + dedicated studio Spotlight on active organ
+    scene.add(new THREE.AmbientLight(0x8a6078, 0.72));
+    scene.add(new THREE.HemisphereLight(0xffe4e6, 0x2a1426, 1.15));
+
+    const keyLight = new THREE.DirectionalLight(0xfff5eb, 1.45);
+    keyLight.position.set(8, 16, 14);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.9);
+    rimLight.position.set(-10, 14, -14);
+    scene.add(rimLight);
+
+    const focusLight = new THREE.PointLight(0xfff3c4, 3.2, 12, 1.2);
+    focusLight.position.set(0.5, 12.2, 2.2);
+    scene.add(focusLight);
+
+    // --- 2. Giant Walk-In Organic Body Cavern (Surrounds the Viewer 360°!) ---
+    const cavernGroup = new THREE.Group();
+    scene.add(cavernGroup);
+
+    // Sculpted curved warm living cavern wall surrounding the viewer (radius ~6.5)
+    function createCavernWallGeometry() {
+      const geom = new THREE.CylinderGeometry(5.6, 5.2, 22, 48, 36, true);
+      const pos = geom.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const y = pos.getY(i) + 9.5;
+        const z = pos.getZ(i);
+        const angle = Math.atan2(z, x);
+        // Organic rib-like horizontal ridges along the inner cavern walls
+        const ribRipple = Math.sin(y * 2.2) * 0.22 + Math.cos(angle * 6) * 0.18;
+        const rScale = 1 + ribRipple * 0.08;
+        pos.setXYZ(i, x * rScale, y, z * rScale);
+      }
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    const cavernWallMat = new THREE.MeshPhysicalMaterial({
+      color: 0x5c1d32,
+      emissive: 0x260914,
+      emissiveIntensity: 0.65,
+      roughness: 0.65,
+      metalness: 0.04,
+      side: THREE.BackSide,
+    });
+    const cavernWall = new THREE.Mesh(createCavernWallGeometry(), cavernWallMat);
+    cavernGroup.add(cavernWall);
+
+    // Soft glowing organic arched ribs framing the inside of the giant cavern
+    const cavernRibMat = new THREE.MeshStandardMaterial({
+      color: 0x8f3a52,
+      emissive: 0x2e0d18,
+      emissiveIntensity: 0.35,
+      roughness: 0.55,
+    });
+    for (let i = 0; i < 9; i++) {
+      const y = 3.5 + i * 1.65;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(5.35, 0.14, 10, 48), cavernRibMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = y;
+      cavernGroup.add(ring);
+    }
+
+    // Observation Floor Deck inside the cavern (moves smoothly between Chest / Tummy / Kidney floors)
+    const deckGroup = new THREE.Group();
+    deckGroup.position.set(0, 9.6, 0);
+    scene.add(deckGroup);
+    const deckDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(5.1, 48),
+      new THREE.MeshBasicMaterial({ color: 0x1e1326, transparent: true, opacity: 0.52, depthWrite: false, side: THREE.DoubleSide })
+    );
+    deckDisc.rotation.x = -Math.PI / 2;
+    deckGroup.add(deckDisc);
+    const deckGrid = new THREE.PolarGridHelper(5.0, 12, 5, 48, 0x38bdf8, 0x3a2042);
+    deckGrid.position.y = 0.01;
+    if (deckGrid.material) { deckGrid.material.transparent = true; deckGrid.material.opacity = 0.35; }
+    deckGroup.add(deckGrid);
+    let deckTargetY = 9.6;
+
+    // --- 3. Sculpted Organic Geometry Helpers ---
+    function createVariableTube(curve, tubularSegs, radialSegs, radiusFn, closedCaps = true) {
+      const frames = curve.computeFrenetFrames(tubularSegs, false);
+      const positions = [], uvs = [], indices = [];
+      const P = new THREE.Vector3(), normal = new THREE.Vector3(), vertex = new THREE.Vector3();
+      for (let i = 0; i <= tubularSegs; i++) {
+        const u = i / tubularSegs;
+        curve.getPointAt(u, P);
+        const N = frames.normals[i], B = frames.binormals[i];
+        let r = radiusFn(u);
+        if (closedCaps && (i === 0 || i === tubularSegs)) r = Math.min(r, 0.001);
+        for (let j = 0; j <= radialSegs; j++) {
+          const v = j / radialSegs;
+          const theta = v * Math.PI * 2;
+          const sin = Math.sin(theta), cos = -Math.cos(theta);
+          normal.set(cos * N.x + sin * B.x, cos * N.y + sin * B.y, cos * N.z + sin * B.z).normalize();
+          vertex.copy(P).addScaledVector(normal, r);
+          positions.push(vertex.x, vertex.y, vertex.z);
+          uvs.push(u, v);
+        }
+      }
+      const stride = radialSegs + 1;
+      for (let i = 0; i < tubularSegs; i++) {
+        for (let j = 0; j < radialSegs; j++) {
+          const a = i * stride + j, b = (i + 1) * stride + j, c = (i + 1) * stride + (j + 1), d = i * stride + (j + 1);
+          indices.push(a, b, d, b, c, d);
+        }
+      }
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geom.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      geom.setIndex(indices);
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    function spineOffsetZ(y) {
+      if (y < 6.5) return -1.3 + Math.sin((y / 6.5) * Math.PI) * 0.22;
+      if (y < 14.5) return -1.3 - Math.sin(((y - 6.5) / 8.0) * Math.PI) * 0.38;
+      return -1.3 + Math.sin(((y - 14.5) / 3.5) * Math.PI) * 0.16;
+    }
+
+    // --- 4. Posterior Spine (Back Wall Anchor) ---
+    const spineGroup = new THREE.Group();
+    scene.add(spineGroup);
+    const boneMat = new THREE.MeshPhysicalMaterial({ color: 0xf1eadb, roughness: 0.36, clearcoat: 0.2 });
+    const discMat = new THREE.MeshStandardMaterial({ color: 0x7da2c8, roughness: 0.5 });
+    const vGeom = new THREE.CylinderGeometry(0.3, 0.32, 0.34, 16);
+    const dGeom = new THREE.CylinderGeometry(0.29, 0.29, 0.1, 16);
+    for (let i = 0; i < 24; i++) {
+      const t = i / 23;
+      const y = THREE.MathUtils.lerp(2.2, 16.0, t);
+      const z = spineOffsetZ(y);
+      const s = THREE.MathUtils.lerp(1.22, 0.7, t);
+      const v = new THREE.Mesh(vGeom, boneMat);
+      v.position.set(0, y, z); v.scale.set(s, 1, s * 0.9);
+      spineGroup.add(v);
+      if (i < 23) {
+        const d = new THREE.Mesh(dGeom, discMat);
+        d.position.set(0, y + 0.28, spineOffsetZ(y + 0.28)); d.scale.set(s, 1, s * 0.9);
+        spineGroup.add(d);
+      }
+    }
+
+    // --- 5. Respiratory Organs (Trachea, Bronchi, Sculpted Lungs) ---
+    const respiratoryGroup = new THREE.Group();
+    scene.add(respiratoryGroup);
+    const airwayMat = new THREE.MeshPhysicalMaterial({ color: 0xf5d6c6, roughness: 0.35, clearcoat: 0.3 });
+
+    const tracheaGroup = new THREE.Group();
+    const bronchiGroup = new THREE.Group();
+    respiratoryGroup.add(tracheaGroup, bronchiGroup);
+
+    const tracheaCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 16.4, -0.3),
+      new THREE.Vector3(0, 15.1, -0.32),
+      new THREE.Vector3(0, 13.85, -0.28),
+    ]);
+    tracheaGroup.add(new THREE.Mesh(new THREE.TubeGeometry(tracheaCurve, 24, 0.16, 16, false), airwayMat));
+    const ringGeom = new THREE.TorusGeometry(0.17, 0.026, 8, 20);
+    ringGeom.rotateX(Math.PI / 2);
+    for (let i = 0; i < 12; i++) {
+      const r = new THREE.Mesh(ringGeom, boneMat);
+      r.position.copy(tracheaCurve.getPointAt(i / 11));
+      tracheaGroup.add(r);
+    }
+
+    const bronchusCurves = [
+      new THREE.CatmullRomCurve3([new THREE.Vector3(0, 13.88, -0.28), new THREE.Vector3(0.6, 13.5, -0.22), new THREE.Vector3(1.25, 13.1, -0.15)]),
+      new THREE.CatmullRomCurve3([new THREE.Vector3(0, 13.88, -0.28), new THREE.Vector3(-0.6, 13.52, -0.22), new THREE.Vector3(-1.25, 13.15, -0.15)]),
+    ];
+    for (const bc of bronchusCurves) {
+      bronchiGroup.add(new THREE.Mesh(new THREE.TubeGeometry(bc, 18, 0.11, 12, false), airwayMat));
+    }
+
+    function createSculptedLungGeometry(isLeft) {
+      const geom = new THREE.SphereGeometry(1, 40, 32);
+      const pos = geom.attributes.position;
+      const sideSign = isLeft ? 1 : -1;
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        const apexTaper = y > 0 ? 1.0 - 0.5 * Math.pow(y, 1.55) : 1.0 + 0.15 * Math.abs(y);
+        x *= 1.05 * apexTaper;
+        z *= 1.08 * apexTaper;
+        y *= 2.25;
+        if (y < -1.5) y = -1.5 - (-1.5 - y) * 0.25 + 0.14 * (1 - x * x * 0.6 - z * z * 0.6);
+        const medial = x * -sideSign;
+        if (medial > 0.18) {
+          x += sideSign * (medial - 0.18) * 0.38;
+          if (isLeft && y < 0.2 && y > -1.4 && z > -0.25) {
+            const notch = Math.exp(-Math.pow((y + 0.55) / 0.65, 2)) * Math.max(0, (z + 0.25) / 1.1);
+            x += 0.42 * notch;
+          }
+        }
+        const fissureDist = Math.abs(y + 0.42 * z + 0.15);
+        if (fissureDist < 0.14) { const indent = (1 - fissureDist / 0.14) * 0.06; x *= 1 - indent; z *= 1 - indent; }
+        pos.setXYZ(i, x, y, z);
+      }
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    const lungMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf48fb1,
+      roughness: 0.34,
+      sheen: 0.65,
+      sheenColor: new THREE.Color(0xffd6e5),
+      clearcoat: 0.4,
+    });
+    const rightLungPivot = new THREE.Group();
+    rightLungPivot.position.set(-1.72, 12.75, -0.2);
+    rightLungPivot.add(new THREE.Mesh(createSculptedLungGeometry(false), lungMat));
+    const leftLungPivot = new THREE.Group();
+    leftLungPivot.position.set(1.78, 12.75, -0.2);
+    leftLungPivot.add(new THREE.Mesh(createSculptedLungGeometry(true), lungMat));
+    respiratoryGroup.add(rightLungPivot, leftLungPivot);
+
+    // --- 6. Sculpted Cohesive Heart & Great Vessels ---
+    const cardiovascularGroup = new THREE.Group();
+    scene.add(cardiovascularGroup);
+
+    // True 3D 4-Chamber Anatomical Heart (clearly distinct RA, RV, LA, LV + septum + 4 valve rings + coronary vessels)
+    const rightAtriumMat = new THREE.MeshPhysicalMaterial({ color: 0x4f63e8, roughness: 0.24, sheen: 0.5, sheenColor: new THREE.Color(0x93c5fd), clearcoat: 0.72 });
+    const rightVentricleMat = new THREE.MeshPhysicalMaterial({ color: 0x9d2b6b, roughness: 0.22, sheen: 0.45, sheenColor: new THREE.Color(0xf472b6), clearcoat: 0.75 });
+    const leftAtriumMat = new THREE.MeshPhysicalMaterial({ color: 0xf43f5e, roughness: 0.22, sheen: 0.5, sheenColor: new THREE.Color(0xffb4c4), clearcoat: 0.78 });
+    const leftVentricleMat = new THREE.MeshPhysicalMaterial({ color: 0xd91c38, roughness: 0.2, sheen: 0.45, sheenColor: new THREE.Color(0xff99aa), clearcoat: 0.82 });
+    const septumMat = new THREE.MeshPhysicalMaterial({ color: 0xfde2e4, roughness: 0.32, clearcoat: 0.5 });
+    const valveMat = new THREE.MeshPhysicalMaterial({ color: 0xfef08a, emissive: 0xd97706, emissiveIntensity: 0.35, roughness: 0.25, clearcoat: 0.7 });
+    const arterialMat = new THREE.MeshPhysicalMaterial({ color: 0xef233c, roughness: 0.24, clearcoat: 0.65 });
+    const venousMat = new THREE.MeshPhysicalMaterial({ color: 0x2563eb, roughness: 0.26, clearcoat: 0.6 });
+
+    function createVentricleGeom(isLeft) {
+      const geom = new THREE.SphereGeometry(0.46, 32, 24);
+      const pos = geom.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        const apex = y < 0 ? 1.0 - 0.54 * Math.pow(-y / 0.46, 1.35) : 1.0;
+        x *= (isLeft ? 0.96 : 0.88) * apex;
+        z *= 0.92 * apex;
+        y *= isLeft ? 1.38 : 1.2;
+        if (y < 0) x += (isLeft ? 0.12 : 0.08) * (-y / 0.65);
+        pos.setXYZ(i, x, y, z);
+      }
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    const heartPivot = new THREE.Group();
+    heartPivot.position.set(0.32, 12.05, 0.28);
+    heartPivot.rotation.set(0.08, 0.14, -0.22);
+    cardiovascularGroup.add(heartPivot);
+
+    // Two-step lub-dub groups: Upper Atria squeeze first, Lower Ventricles squeeze second!
+    const atriaGroup = new THREE.Group();
+    const ventriclesGroup = new THREE.Group();
+    heartPivot.add(atriaGroup, ventriclesGroup);
+
+    // 1. Right Atrium (Top-Right, catches incoming blue blood)
+    const rightAtrium = new THREE.Mesh(new THREE.SphereGeometry(0.34, 28, 22), rightAtriumMat);
+    rightAtrium.scale.set(1.06, 0.95, 0.92);
+    rightAtrium.position.set(-0.38, 0.44, 0.1);
+    atriaGroup.add(rightAtrium);
+
+    // 2. Left Atrium (Top-Left, catches fresh oxygen-rich blood from lungs)
+    const leftAtrium = new THREE.Mesh(new THREE.SphereGeometry(0.33, 28, 22), leftAtriumMat);
+    leftAtrium.scale.set(1.06, 0.95, 0.92);
+    leftAtrium.position.set(0.36, 0.46, 0.08);
+    atriaGroup.add(leftAtrium);
+
+    // 3. Right Ventricle (Bottom-Right, pumps blood to lungs)
+    const rightVentricle = new THREE.Mesh(createVentricleGeom(false), rightVentricleMat);
+    rightVentricle.position.set(-0.28, -0.24, 0.16);
+    ventriclesGroup.add(rightVentricle);
+
+    // 4. Left Ventricle (Bottom-Left, thick strong apex pumping to body)
+    const leftVentricle = new THREE.Mesh(createVentricleGeom(true), leftVentricleMat);
+    leftVentricle.position.set(0.26, -0.28, 0.1);
+    ventriclesGroup.add(leftVentricle);
+
+    // Sculpted 3D Central Septum Wall + Horizontal Atrioventricular Groove (makes the 4 quadrants unmistakable!)
+    const septumWall = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 1.02, 8, 16), septumMat);
+    septumWall.position.set(-0.01, 0.04, 0.24);
+    septumWall.rotation.z = -0.05;
+    const avGroove = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.045, 12, 32), septumMat);
+    avGroove.position.set(0.0, 0.14, 0.08);
+    avGroove.rotation.x = Math.PI / 2 - 0.12;
+    avGroove.scale.set(1.18, 0.72, 1.0);
+    heartPivot.add(septumWall, avGroove);
+
+    // 4 Glowing 3D Heart Valves (Tricuspid, Mitral, Pulmonary, Aortic)
+    const valveGeom = new THREE.TorusGeometry(0.11, 0.028, 10, 20);
+    for (const [vx, vy, vz, rx, ry] of [
+      [-0.32, 0.14, 0.24, Math.PI / 2, 0.15], // Tricuspid (RA -> RV)
+      [0.3, 0.15, 0.22, Math.PI / 2, -0.15],  // Mitral (LA -> LV)
+      [-0.12, 0.32, 0.32, 0.4, 0.2],          // Pulmonary Valve
+      [0.1, 0.36, 0.28, 0.35, -0.15],         // Aortic Valve
+    ]) {
+      const v = new THREE.Mesh(valveGeom, valveMat);
+      v.position.set(vx, vy, vz); v.rotation.set(rx, ry, 0);
+      heartPivot.add(v);
+    }
+
+    // Pulmonary Artery trunk curving from Right Ventricle toward the Lungs
+    const pulmCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.14, 0.22, 0.26),
+      new THREE.Vector3(-0.06, 0.62, 0.24),
+      new THREE.Vector3(0.08, 0.84, 0.06),
+    ]);
+    heartPivot.add(new THREE.Mesh(new THREE.TubeGeometry(pulmCurve, 18, 0.095, 12, false), venousMat));
+
+    // Surface Coronary Artery tracing the front groove for rich 3D depth
+    const corCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.02, 0.18, 0.46),
+      new THREE.Vector3(-0.02, -0.12, 0.5),
+      new THREE.Vector3(0.06, -0.48, 0.38),
+      new THREE.Vector3(0.14, -0.74, 0.22),
+    ]);
+    heartPivot.add(new THREE.Mesh(new THREE.TubeGeometry(corCurve, 18, 0.026, 8, false), arterialMat));
+
+    const aorticArchGroup = new THREE.Group();
+    const descendingAortaGroup = new THREE.Group();
+    cardiovascularGroup.add(aorticArchGroup, descendingAortaGroup);
+
+    const aortaArchCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.32, 12.45, 0.44),
+      new THREE.Vector3(0.28, 13.25, 0.45),
+      new THREE.Vector3(0.14, 13.95, 0.05),
+      new THREE.Vector3(0.22, 13.75, -0.65),
+      new THREE.Vector3(0.28, 12.6, -0.92),
+    ]);
+    aorticArchGroup.add(new THREE.Mesh(new THREE.TubeGeometry(aortaArchCurve, 36, 0.17, 14, false), arterialMat));
+    for (const pts of [
+      [new THREE.Vector3(0.18, 13.92, 0.16), new THREE.Vector3(-0.28, 14.85, 0.08), new THREE.Vector3(-0.46, 15.85, 0.0)],
+      [new THREE.Vector3(0.14, 13.96, 0.02), new THREE.Vector3(0.14, 15.0, -0.04), new THREE.Vector3(0.2, 16.0, -0.08)],
+      [new THREE.Vector3(0.16, 13.88, -0.2), new THREE.Vector3(0.45, 14.7, -0.26), new THREE.Vector3(1.05, 14.95, -0.3)],
+    ]) {
+      aorticArchGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 18, 0.068, 10, false), arterialMat));
+    }
+
+    const descAortaCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.28, 12.6, -0.92),
+      new THREE.Vector3(0.28, 10.6, -0.95),
+      new THREE.Vector3(0.24, 7.8, -0.92),
+      new THREE.Vector3(0.12, 4.2, -0.86),
+      new THREE.Vector3(0.0, 2.3, -0.8),
+    ]);
+    descendingAortaGroup.add(new THREE.Mesh(new THREE.TubeGeometry(descAortaCurve, 44, 0.16, 14, false), arterialMat));
+
+    const svcCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.36, 15.4, 0.02),
+      new THREE.Vector3(-0.28, 14.0, 0.18),
+      new THREE.Vector3(-0.18, 13.0, 0.3),
+      new THREE.Vector3(0.02, 12.42, 0.34),
+    ]);
+    const svcMesh = new THREE.Mesh(new THREE.TubeGeometry(svcCurve, 32, 0.135, 12, false), venousMat);
+    const ivcCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.26, 2.3, -0.72),
+      new THREE.Vector3(-0.32, 6.8, -0.72),
+      new THREE.Vector3(-0.26, 10.4, -0.4),
+      new THREE.Vector3(-0.04, 11.95, 0.28),
+    ]);
+    const ivcMesh = new THREE.Mesh(new THREE.TubeGeometry(ivcCurve, 44, 0.15, 12, false), venousMat);
+    cardiovascularGroup.add(svcMesh, ivcMesh);
+
+    // --- 7. Sculpted Digestive System ---
+    const digestiveGroup = new THREE.Group();
+    scene.add(digestiveGroup);
+
+    const esophagusMat = new THREE.MeshPhysicalMaterial({ color: 0xe68484, roughness: 0.36, clearcoat: 0.35 });
+    const esophagusCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.0, 16.0, -0.62),
+      new THREE.Vector3(0.0, 13.5, -0.66),
+      new THREE.Vector3(0.12, 11.1, -0.55),
+      new THREE.Vector3(0.32, 9.75, -0.15),
+      new THREE.Vector3(0.68, 9.25, 0.34),
+    ]);
+    const esophagusMesh = new THREE.Mesh(createVariableTube(esophagusCurve, 44, 16, () => 0.21, true), esophagusMat);
+    digestiveGroup.add(esophagusMesh);
+
+    function createSculptedLiverGeometry() {
+      const geom = new THREE.SphereGeometry(1, 40, 30);
+      const pos = geom.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        const w = THREE.MathUtils.clamp((x + 1) / 2, 0, 1);
+        x *= 1.55;
+        y *= THREE.MathUtils.lerp(0.84, 0.24, Math.pow(w, 0.85));
+        z *= THREE.MathUtils.lerp(0.82, 0.45, w);
+        if (y < 0) y *= 0.65;
+        y += 0.18 * (1 - w) * (1 - z * z);
+        pos.setXYZ(i, x, y, z);
+      }
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    const liverMat = new THREE.MeshPhysicalMaterial({ color: 0x9b2727, roughness: 0.24, sheen: 0.4, sheenColor: new THREE.Color(0xe08080), clearcoat: 0.68 });
+    const liverMesh = new THREE.Mesh(createSculptedLiverGeometry(), liverMat);
+    liverMesh.position.set(-0.92, 9.28, 0.46);
+    liverMesh.rotation.set(0.12, 0.14, 0.14);
+    digestiveGroup.add(liverMesh);
+
+    const stomachMat = new THREE.MeshPhysicalMaterial({ color: 0xf4728c, roughness: 0.3, sheen: 0.5, sheenColor: new THREE.Color(0xffc2d1), clearcoat: 0.55 });
+    const stomachCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.68, 9.25, 0.34),
+      new THREE.Vector3(1.28, 9.08, 0.52),
+      new THREE.Vector3(1.36, 8.28, 0.62),
+      new THREE.Vector3(0.84, 7.82, 0.56),
+      new THREE.Vector3(0.32, 8.0, 0.4),
+    ]);
+    const stomachMesh = new THREE.Mesh(
+      createVariableTube(stomachCurve, 44, 20, (u) => 0.14 + 0.42 * Math.sin(Math.pow(u, 0.72) * Math.PI), true),
+      stomachMat
+    );
+    digestiveGroup.add(stomachMesh);
+
+    const smallIntMat = new THREE.MeshPhysicalMaterial({ color: 0xfb92a8, roughness: 0.34, clearcoat: 0.4 });
+    const smallPts = [
+      new THREE.Vector3(0.32, 8.0, 0.4),
+      new THREE.Vector3(0.14, 7.58, 0.58),
+    ];
+    for (let i = 0; i <= 88; i++) {
+      const t = i / 88;
+      const y = THREE.MathUtils.lerp(7.15, 4.65, t);
+      const x = Math.sin(t * Math.PI * 15) * (1.02 - 0.14 * Math.abs(t - 0.5));
+      const z = 0.52 + Math.cos(t * Math.PI * 7.5) * 0.26;
+      smallPts.push(new THREE.Vector3(x, y, z));
+    }
+    smallPts.push(new THREE.Vector3(-0.75, 4.5, 0.45), new THREE.Vector3(-1.5, 4.35, 0.42));
+    const smallIntCurve = new THREE.CatmullRomCurve3(smallPts);
+    const smallIntMesh = new THREE.Mesh(
+      createVariableTube(smallIntCurve, 160, 14, (u) => 0.19 + 0.018 * Math.sin(u * Math.PI * 40), true),
+      smallIntMat
+    );
+    digestiveGroup.add(smallIntMesh);
+
+    const largeIntMat = new THREE.MeshPhysicalMaterial({ color: 0xe13258, roughness: 0.32, clearcoat: 0.48 });
+    const colonCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.5, 4.35, 0.42), new THREE.Vector3(-1.56, 6.0, 0.48), new THREE.Vector3(-1.48, 7.45, 0.54),
+      new THREE.Vector3(-0.72, 7.68, 0.72), new THREE.Vector3(0.0, 7.52, 0.76), new THREE.Vector3(0.86, 7.68, 0.7),
+      new THREE.Vector3(1.52, 7.42, 0.52), new THREE.Vector3(1.56, 5.9, 0.42), new THREE.Vector3(1.42, 4.3, 0.3),
+      new THREE.Vector3(0.52, 3.8, 0.05), new THREE.Vector3(0.0, 3.25, -0.25),
+    ]);
+    const largeIntMesh = new THREE.Mesh(
+      createVariableTube(colonCurve, 110, 16, (u) => 0.26 + 0.05 * Math.abs(Math.sin(u * Math.PI * 22)), true),
+      largeIntMat
+    );
+    digestiveGroup.add(largeIntMesh);
+
+    // --- 8. Sculpted Bean-Shaped Kidneys ---
+    const renalGroup = new THREE.Group();
+    scene.add(renalGroup);
+    function createBeanKidneyGeometry(side) {
+      const geom = new THREE.SphereGeometry(0.52, 32, 24);
+      const pos = geom.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        x *= 0.74; y *= 1.34; z *= 0.62;
+        const medial = x * -side;
+        if (medial > 0) x += side * 0.24 * Math.exp(-Math.pow(y / 0.34, 2));
+        pos.setXYZ(i, x, y, z);
+      }
+      geom.computeVertexNormals();
+      return geom;
+    }
+    const kidneyMat = new THREE.MeshPhysicalMaterial({ color: 0xa61d48, roughness: 0.26, clearcoat: 0.65 });
+    const rightKidney = new THREE.Mesh(createBeanKidneyGeometry(-1), kidneyMat);
+    rightKidney.position.set(-1.35, 7.55, -1.18); rightKidney.rotation.set(0.08, 0.25, -0.16);
+    const leftKidney = new THREE.Mesh(createBeanKidneyGeometry(1), kidneyMat);
+    leftKidney.position.set(1.35, 7.95, -1.18); leftKidney.rotation.set(0.08, -0.25, 0.16);
+    renalGroup.add(rightKidney, leftKidney);
+
+    const ureterMat = new THREE.MeshStandardMaterial({ color: 0xf3d5c0, roughness: 0.4 });
+    const rightUreter = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-1.05, 7.5, -1.1), new THREE.Vector3(-0.82, 5.8, -0.85), new THREE.Vector3(-0.42, 3.8, -0.2)]), 24, 0.05, 8, false), ureterMat);
+    const leftUreter = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(1.05, 7.9, -1.1), new THREE.Vector3(0.82, 5.9, -0.85), new THREE.Vector3(0.42, 3.8, -0.2)]), 24, 0.05, 8, false), ureterMat);
+    renalGroup.add(rightUreter, leftUreter);
+
+    // --- 9. Directional Incoming/Outgoing Flow Arrows (ONLY shown while explaining!) + 3D Apple + Sparkles ---
+    const pulseFlows = [];
+    const flowArrowGeom = new THREE.ConeGeometry(0.16, 0.34, 12);
+    flowArrowGeom.rotateX(Math.PI / 2); // Tip points along +Z so lookAt(tangent) aligns perfectly!
+    const bloodOutMat = new THREE.MeshBasicMaterial({ color: 0xff3b3b }); // Outgoing oxygen-rich red
+    const bloodInMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });  // Incoming used blue
+    const airInMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9 });    // Incoming fresh oxygen cyan
+
+    for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(flowArrowGeom, bloodOutMat); m.visible = false; cardiovascularGroup.add(m); pulseFlows.push({ mesh: m, curve: aortaArchCurve, offset: i / 6, speed: 0.34, kind: "blood", dir: "out", owners: ["Heart", "Aortic Arch"] }); }
+    for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(flowArrowGeom, bloodOutMat); m.visible = false; cardiovascularGroup.add(m); pulseFlows.push({ mesh: m, curve: descAortaCurve, offset: i / 6, speed: 0.24, kind: "blood", dir: "out", owners: ["Aortic Arch", "Right Kidney"] }); }
+    for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(flowArrowGeom, bloodInMat); m.visible = false; cardiovascularGroup.add(m); pulseFlows.push({ mesh: m, curve: ivcCurve, offset: i / 5, speed: 0.2, kind: "blood", dir: "in", owners: ["Heart", "Right Kidney", "Liver"] }); }
+    for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(flowArrowGeom, bloodInMat); m.visible = false; cardiovascularGroup.add(m); pulseFlows.push({ mesh: m, curve: svcCurve, offset: i / 3, speed: 0.28, kind: "blood", dir: "in", owners: ["Heart"] }); }
+    for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(flowArrowGeom, airInMat); m.visible = false; respiratoryGroup.add(m); pulseFlows.push({ mesh: m, curve: tracheaCurve, offset: i / 4, speed: 0.36, kind: "air", dir: "in", owners: ["Trachea (Windpipe)", "Right Lung"] }); }
+    for (const bc of bronchusCurves) {
+      for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(flowArrowGeom, airInMat); m.visible = false; respiratoryGroup.add(m); pulseFlows.push({ mesh: m, curve: bc, offset: i * 0.5, speed: 0.45, kind: "air", dir: "in", owners: ["Trachea (Windpipe)", "Right Lung"] }); }
+    }
+
+    // Glossy 3D Apple Bite that fits strictly INSIDE the glass digestive tubes (real depthTest: true!)
+    const appleGroup = new THREE.Group();
+    const appleBodyMat = new THREE.MeshPhysicalMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.95, roughness: 0.18, clearcoat: 0.8 });
+    const appleBody = new THREE.Mesh(new THREE.SphereGeometry(0.145, 20, 16), appleBodyMat);
+    const appleLeaf = new THREE.Mesh(
+      new THREE.ConeGeometry(0.055, 0.13, 8),
+      new THREE.MeshBasicMaterial({ color: 0x4ade80 })
+    );
+    appleLeaf.position.set(0.035, 0.16, 0); appleLeaf.rotation.z = -0.45;
+    appleGroup.add(appleBody, appleLeaf);
+    appleGroup.visible = false;
+    scene.add(appleGroup);
+
+    // Visible peristalsis squeeze ring hugging the outside of the tube behind the food!
+    const peristalsisRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.24, 0.032, 12, 28),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.85 })
+    );
+    peristalsisRing.visible = false;
+    scene.add(peristalsisRing);
+
+    const appleStages = [
+      { curve: esophagusCurve, duration: 5.5, radiusScale: 1.0, ringRadius: 1.0, uStart: 0.0, uEnd: 0.30, label: "1/4 · Inside the Esophagus Tunnel", deckY: 9.6 },
+      { curve: stomachCurve, duration: 6.5, radiusScale: 1.25, ringRadius: 0.0, uStart: 0.30, uEnd: 0.62, label: "2/4 · Churning inside the Stomach Cavern!", deckY: 6.4 },
+      { curve: smallIntCurve, duration: 7.5, radiusScale: 0.82, ringRadius: 0.9, uStart: 0.62, uEnd: 0.86, label: "3/4 · Inside the Small Intestine (Villi!)", deckY: 3.4 },
+      { curve: colonCurve, duration: 5.0, radiusScale: 1.12, ringRadius: 1.2, uStart: 0.86, uEnd: 0.98, label: "4/4 · Moving through the Large Intestine", deckY: 3.4 },
+    ];
+    const appleState = { active: false, stageIdx: 0, stageTime: 0, viewMode: "tunnel" };
+    const cutawayPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.56);
+
+    // --- 9b. Dedicated Giant 3D "Inside-the-Organ" Digestive Tunnel World (for Hybrid Ride-Along!) ---
+    const digestiveTunnelGroup = new THREE.Group();
+    digestiveTunnelGroup.visible = false;
+    scene.add(digestiveTunnelGroup);
+
+    const tunnelCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 12, 0),
+      new THREE.Vector3(0.4, 9.8, -6.5),
+      new THREE.Vector3(-0.3, 7.6, -13.5),   // End of Esophagus -> Enter Stomach Cavern
+      new THREE.Vector3(1.4, 5.8, -21.5),    // Center of Giant Vaulted Stomach Cavern
+      new THREE.Vector3(-0.4, 4.6, -29.5),   // Exit Stomach -> Enter Small Intestine Villi Tunnel
+      new THREE.Vector3(2.2, 3.6, -37.0),    // Winding Small Intestine
+      new THREE.Vector3(-1.8, 2.8, -44.5),   // Winding Small Intestine -> Large Intestine
+      new THREE.Vector3(0.5, 2.0, -52.0),    // Large Intestine Exit
+    ]);
+
+    function createInteriorTunnelGeometry(curve, tubularSegs, radialSegs) {
+      const frames = curve.computeFrenetFrames(tubularSegs, false);
+      const positions = [];
+      const colors = [];
+      const indices = [];
+      const tmp = new THREE.Vector3();
+      const cEsoph = new THREE.Color(0xc95b6b);
+      const cStomach = new THREE.Color(0xb83b5e);
+      const cSmall = new THREE.Color(0xe07a8a);
+      const cLarge = new THREE.Color(0x9e2a4b);
+      const col = new THREE.Color();
+
+      for (let i = 0; i <= tubularSegs; i++) {
+        const u = i / tubularSegs;
+        const center = curve.getPointAt(u);
+        const N = frames.normals[i];
+        const B = frames.binormals[i];
+
+        // Smooth radius profile: Esophagus (2.15) -> Vaulted Stomach Cavern (4.6) -> Small Intestine (2.2) -> Large Intestine (2.65)
+        const stomachBulge = Math.exp(-Math.pow((u - 0.46) / 0.12, 2)) * 2.45;
+        const largeExpand = THREE.MathUtils.smoothstep(u, 0.84, 0.92) * 0.45;
+        const baseR = 2.15 + stomachBulge + largeExpand;
+
+        if (u < 0.30) col.copy(cEsoph);
+        else if (u < 0.62) col.lerpColors(cEsoph, cStomach, Math.sin(((u - 0.30) / 0.32) * Math.PI));
+        else if (u < 0.86) col.copy(cSmall);
+        else col.copy(cLarge);
+
+        for (let j = 0; j <= radialSegs; j++) {
+          const v = (j / radialSegs) * Math.PI * 2;
+          // Organic mucosal ridges: circular rings in esophagus/colon, wavy rugae folds in stomach!
+          const ringRidge = u < 0.30
+            ? Math.sin(u * Math.PI * 38) * 0.16
+            : u < 0.62
+              ? Math.sin(v * 9 + u * 24) * 0.28 + Math.cos(u * Math.PI * 22) * 0.16
+              : Math.sin(u * Math.PI * 44) * 0.18 + Math.cos(v * 6) * 0.1;
+          const r = baseR + ringRidge;
+          const sinV = Math.sin(v), cosV = Math.cos(v);
+          tmp.copy(center).addScaledVector(N, cosV * r).addScaledVector(B, sinV * r);
+          positions.push(tmp.x, tmp.y, tmp.z);
+          const shade = 0.84 + 0.16 * Math.sin(v * 4 + u * 30);
+          colors.push(col.r * shade, col.g * shade, col.b * shade);
+        }
+      }
+      const stride = radialSegs + 1;
+      for (let i = 0; i < tubularSegs; i++) {
+        for (let j = 0; j < radialSegs; j++) {
+          const a = i * stride + j;
+          const b = (i + 1) * stride + j;
+          const c = (i + 1) * stride + (j + 1);
+          const d = i * stride + (j + 1);
+          indices.push(a, b, d, b, c, d);
+        }
+      }
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      geom.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+      geom.setIndex(indices);
+      geom.computeVertexNormals();
+      return geom;
+    }
+
+    const tunnelWallMat = new THREE.MeshPhysicalMaterial({
+      vertexColors: true,
+      emissive: 0x3b1222,
+      emissiveIntensity: 0.45,
+      roughness: 0.44,
+      sheen: 0.6,
+      sheenColor: new THREE.Color(0xffb4c4),
+      clearcoat: 0.45,
+      side: THREE.DoubleSide,
+    });
+    const tunnelWallMesh = new THREE.Mesh(createInteriorTunnelGeometry(tunnelCurve, 180, 32), tunnelWallMat);
+    digestiveTunnelGroup.add(tunnelWallMesh);
+
+    // Shimmering Golden-Amber Digestive Liquid Pool at the bottom of the Stomach Cavern!
+    const stomachCenter = tunnelCurve.getPointAt(0.46);
+    const stomachPool = new THREE.Mesh(
+      new THREE.CircleGeometry(3.8, 36),
+      new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.55, transparent: true, opacity: 0.62, roughness: 0.15, clearcoat: 0.9, side: THREE.DoubleSide })
+    );
+    stomachPool.rotation.x = -Math.PI / 2;
+    stomachPool.position.set(stomachCenter.x, stomachCenter.y - 2.65, stomachCenter.z);
+    digestiveTunnelGroup.add(stomachPool);
+
+    // Velvety 3D Villi lining the inside of the Small Intestine tunnel (u = 0.63 -> 0.85)
+    const villiFrames = tunnelCurve.computeFrenetFrames(180, false);
+    const villusGeom = new THREE.CapsuleGeometry(0.08, 0.34, 4, 8);
+    const villusMat = new THREE.MeshPhysicalMaterial({ color: 0xfda4af, emissive: 0x9f1239, emissiveIntensity: 0.2, roughness: 0.35 });
+    const villiCount = 135;
+    const villiMesh = new THREE.InstancedMesh(villusGeom, villusMat, villiCount);
+    const vDummy = new THREE.Object3D();
+    const vCenter = new THREE.Vector3();
+    const vPos = new THREE.Vector3();
+    const vInward = new THREE.Vector3();
+    for (let k = 0; k < villiCount; k++) {
+      const u = 0.63 + (k / villiCount) * 0.22;
+      const idx = Math.min(180, Math.floor(u * 180));
+      tunnelCurve.getPointAt(u, vCenter);
+      const ang = (k * 2.39996) % (Math.PI * 2);
+      const r = 2.05;
+      vPos.copy(vCenter).addScaledVector(villiFrames.normals[idx], Math.cos(ang) * r).addScaledVector(villiFrames.binormals[idx], Math.sin(ang) * r);
+      vInward.subVectors(vCenter, vPos).normalize();
+      vDummy.position.copy(vPos);
+      vDummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), vInward);
+      vDummy.updateMatrix();
+      villiMesh.setMatrixAt(k, vDummy.matrix);
+    }
+    digestiveTunnelGroup.add(villiMesh);
+
+    // Animated Peristalsis Wave Rings inside the Esophagus & Intestine tunnel
+    const tunnelPeristalsisRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.05, 0.14, 12, 36),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.55 })
+    );
+    digestiveTunnelGroup.add(tunnelPeristalsisRing);
+
+    // Rich 3D Ride-Along Apple (sculpted red-gold apple + stem + green leaf + nutrient pearl cluster!)
+    const tunnelAppleGroup = new THREE.Group();
+    const tAppleMat = new THREE.MeshPhysicalMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.45, roughness: 0.2, clearcoat: 0.88 });
+    const tAppleGeom = new THREE.SphereGeometry(0.56, 28, 22);
+    const tPos = tAppleGeom.attributes.position;
+    for (let i = 0; i < tPos.count; i++) {
+      let x = tPos.getX(i), y = tPos.getY(i), z = tPos.getZ(i);
+      const rXZ = Math.hypot(x, z);
+      if (y > 0.28) y -= 0.18 * Math.exp(-rXZ * rXZ * 10);
+      if (y < -0.28) y += 0.14 * Math.exp(-rXZ * rXZ * 10);
+      tPos.setXYZ(i, x * 1.05, y * 0.96, z * 1.05);
+    }
+    tAppleGeom.computeVertexNormals();
+    const tAppleBody = new THREE.Mesh(tAppleGeom, tAppleMat);
+    const tAppleStem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.28, 8), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 }));
+    tAppleStem.position.set(0, 0.52, 0); tAppleStem.rotation.z = 0.18;
+    const tAppleLeaf = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), new THREE.MeshPhysicalMaterial({ color: 0x22c55e, emissive: 0x15803d, emissiveIntensity: 0.3, roughness: 0.3 }));
+    tAppleLeaf.scale.set(1.3, 0.28, 0.7); tAppleLeaf.position.set(0.22, 0.58, 0.05); tAppleLeaf.rotation.z = 0.45;
+    tunnelAppleGroup.add(tAppleBody, tAppleStem, tAppleLeaf);
+
+    // Glowing golden nutrient pearls that emerge when the apple breaks down in the stomach!
+    const nutrientPearlsGroup = new THREE.Group();
+    const nutrientPearls = [];
+    const pearlMat = new THREE.MeshPhysicalMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.9, roughness: 0.15, clearcoat: 0.9 });
+    for (let i = 0; i < 7; i++) {
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), pearlMat);
+      nutrientPearlsGroup.add(p);
+      nutrientPearls.push({ mesh: p, phase: (i / 7) * Math.PI * 2, radius: 0.36 + (i % 3) * 0.12 });
+    }
+    nutrientPearlsGroup.visible = false;
+    tunnelAppleGroup.add(nutrientPearlsGroup);
+    digestiveTunnelGroup.add(tunnelAppleGroup);
+
+    // Warm interior lights traveling inside the digestive tunnel
+    const tunnelLight = new THREE.PointLight(0xffedd5, 6.5, 22, 1.2);
+    digestiveTunnelGroup.add(tunnelLight);
+
+    // Sparkles for Kid Game celebrations & Apple trail
+    const sparkleGroup = new THREE.Group();
+    scene.add(sparkleGroup);
+    const sparkles = [];
+    const sparkleGeom = new THREE.OctahedronGeometry(0.11, 0);
+    const sparkleColors = [0xfbbf24, 0x38bdf8, 0x34d399, 0xf472b6];
+    function spawnSparkles(center, count = 26) {
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(sparkleGeom, new THREE.MeshBasicMaterial({ color: sparkleColors[i % sparkleColors.length] }));
+        m.position.copy(center);
+        sparkleGroup.add(m);
+        const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.1, Math.random() - 0.5).normalize();
+        sparkles.push({ mesh: m, vel: dir.multiplyScalar(1.8 + Math.random() * 2.4), life: 1.25 });
+      }
+    }
+
+    // --- 10. Clean Organ Tagging (Crisp Vibrant Focus vs Muted Frosted Glass) ---
+    const inspectableMeshes = [];
+    const organMeshesById = new Map();
+    const allOrganMaterials = new Set();
+    const MUTED_COLOR = new THREE.Color(0x3a4d66);
+
+    function tagOrgan(rootObj, cfg) {
+      const matCache = new Map();
+      const list = organMeshesById.get(cfg.name) || [];
+      rootObj.traverse((child) => {
+        if (!child.isMesh) return;
+        if (!matCache.has(child.material)) {
+          const cloned = child.material.clone();
+          cloned.userData = {
+            origColor: cloned.color ? cloned.color.clone() : new THREE.Color(0xffffff),
+            origEmissive: cloned.emissive ? cloned.emissive.clone() : new THREE.Color(0x000000),
+            origEmissiveIntensity: cloned.emissiveIntensity ?? 0,
+            origOpacity: cloned.opacity ?? 1.0,
+            origTransparent: Boolean(cloned.transparent),
+          };
+          matCache.set(child.material, cloned);
+          allOrganMaterials.add(cloned);
+        }
+        child.material = matCache.get(child.material);
+        child.userData = { ...cfg, organId: cfg.name };
+        inspectableMeshes.push(child);
+        list.push(child);
+      });
+      organMeshesById.set(cfg.name, list);
+    }
+
+    function getOrganCenter(organId) {
+      const meshes = organMeshesById.get(organId) || [];
+      const box = new THREE.Box3();
+      for (const m of meshes) box.expandByObject(m);
+      const center = new THREE.Vector3();
+      box.getCenter(center);
+      return center;
+    }
+
+    // All interior camera positions sit INSIDE the radius-5.6 living cavern!
+    tagOrgan(tracheaGroup, {
+      name: "Trachea (Windpipe)", system: "Respiratory",
+      connectsTo: ["Right Lung"],
+      cameraPos: new THREE.Vector3(0.4, 14.9, 3.1), cameraTarget: new THREE.Vector3(0.0, 14.8, -0.3), deckY: 11.2, preset: 2,
+    });
+    tagOrgan(bronchiGroup, {
+      name: "Trachea (Windpipe)", system: "Respiratory",
+      connectsTo: ["Right Lung"],
+      cameraPos: new THREE.Vector3(0.4, 14.9, 3.1), cameraTarget: new THREE.Vector3(0.0, 14.8, -0.3), deckY: 11.2, preset: 2,
+    });
+    tagOrgan(rightLungPivot, {
+      name: "Right Lung", system: "Respiratory",
+      connectsTo: ["Trachea (Windpipe)", "Heart"],
+      cameraPos: new THREE.Vector3(-0.3, 12.8, 3.4), cameraTarget: new THREE.Vector3(-1.4, 12.7, -0.2), deckY: 9.6, preset: 2,
+    });
+    tagOrgan(leftLungPivot, {
+      name: "Right Lung", system: "Respiratory",
+      connectsTo: ["Trachea (Windpipe)", "Heart"],
+      cameraPos: new THREE.Vector3(-0.3, 12.8, 3.4), cameraTarget: new THREE.Vector3(-1.4, 12.7, -0.2), deckY: 9.6, preset: 2,
+    });
+    tagOrgan(heartPivot, {
+      name: "Heart", system: "Cardiovascular",
+      connectsTo: ["Right Lung", "Aortic Arch"],
+      cameraPos: new THREE.Vector3(0.55, 12.2, 3.25), cameraTarget: new THREE.Vector3(0.32, 12.05, 0.25), deckY: 9.6, preset: 2,
+    });
+    tagOrgan(aorticArchGroup, {
+      name: "Aortic Arch", system: "Cardiovascular",
+      connectsTo: ["Heart", "Right Kidney"],
+      cameraPos: new THREE.Vector3(0.85, 13.7, 3.2), cameraTarget: new THREE.Vector3(0.2, 13.6, -0.1), deckY: 9.6, preset: 2,
+    });
+    tagOrgan(descendingAortaGroup, {
+      name: "Aortic Arch", system: "Cardiovascular",
+      connectsTo: ["Heart", "Right Kidney"],
+      cameraPos: new THREE.Vector3(0.85, 13.7, 3.2), cameraTarget: new THREE.Vector3(0.2, 13.6, -0.1), deckY: 9.6, preset: 2,
+    });
+    tagOrgan(svcMesh, { name: "Heart", system: "Cardiovascular", connectsTo: ["Right Lung", "Aortic Arch"], cameraPos: new THREE.Vector3(0.55, 12.2, 3.25), cameraTarget: new THREE.Vector3(0.32, 12.05, 0.25), deckY: 9.6, preset: 2 });
+    tagOrgan(ivcMesh, { name: "Heart", system: "Cardiovascular", connectsTo: ["Right Lung", "Aortic Arch"], cameraPos: new THREE.Vector3(0.55, 12.2, 3.25), cameraTarget: new THREE.Vector3(0.32, 12.05, 0.25), deckY: 9.6, preset: 2 });
+    tagOrgan(liverMesh, {
+      name: "Liver", system: "Digestive",
+      connectsTo: ["Stomach", "Small Intestine"],
+      cameraPos: new THREE.Vector3(-0.7, 9.3, 3.6), cameraTarget: new THREE.Vector3(-0.85, 9.2, 0.45), deckY: 6.4, preset: 3,
+    });
+    tagOrgan(esophagusMesh, { name: "Stomach", system: "Digestive", connectsTo: ["Liver", "Small Intestine"], cameraPos: new THREE.Vector3(0.8, 8.7, 3.6), cameraTarget: new THREE.Vector3(0.75, 8.5, 0.45), deckY: 6.4, preset: 3 });
+    tagOrgan(stomachMesh, {
+      name: "Stomach", system: "Digestive",
+      connectsTo: ["Liver", "Small Intestine"],
+      cameraPos: new THREE.Vector3(0.8, 8.7, 3.6), cameraTarget: new THREE.Vector3(0.75, 8.5, 0.45), deckY: 6.4, preset: 3,
+    });
+    tagOrgan(smallIntMesh, {
+      name: "Small Intestine", system: "Digestive",
+      connectsTo: ["Stomach", "Liver"],
+      cameraPos: new THREE.Vector3(0.0, 6.2, 3.8), cameraTarget: new THREE.Vector3(0.0, 5.9, 0.5), deckY: 3.4, preset: 3,
+    });
+    tagOrgan(largeIntMesh, {
+      name: "Small Intestine", system: "Digestive",
+      connectsTo: ["Stomach", "Liver"],
+      cameraPos: new THREE.Vector3(0.0, 6.2, 3.8), cameraTarget: new THREE.Vector3(0.0, 5.9, 0.5), deckY: 3.4, preset: 3,
+    });
+    tagOrgan(rightKidney, {
+      name: "Right Kidney", system: "Renal",
+      connectsTo: ["Aortic Arch"],
+      cameraPos: new THREE.Vector3(-0.3, 7.9, -4.2), cameraTarget: new THREE.Vector3(-1.1, 7.6, -1.1), deckY: 5.2, preset: 4,
+    });
+    tagOrgan(leftKidney, {
+      name: "Right Kidney", system: "Renal",
+      connectsTo: ["Aortic Arch"],
+      cameraPos: new THREE.Vector3(-0.3, 7.9, -4.2), cameraTarget: new THREE.Vector3(-1.1, 7.6, -1.1), deckY: 5.2, preset: 4,
+    });
+
+    // --- 11. Fun Web Audio Chimes (No external audio files needed!) ---
+    let audioCtx = null;
+    function playChime(notes = [523.25, 659.25, 783.99], dur = 0.14) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.14, audioCtx.currentTime + idx * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.09 + dur);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(audioCtx.currentTime + idx * 0.09);
+          osc.stop(audioCtx.currentTime + idx * 0.09 + dur);
+        });
+      } catch (_) {}
+    }
+
+    // --- 12. 100% Kokoro Voice-Over Engine with REAL Pause / Resume & Subtitles ---
+    const subtitleBar = document.getElementById("subtitleBar");
+    const voiceToggleBtn = document.getElementById("voiceToggleBtn");
+    let voiceEnabled = true;
+    let activeAudio = null;
+    let speakToken = 0;
+    let lastAudioSrc = "";
+    let isAudioPlaying = false;
+
+    function stopVoice() {
+      speakToken += 1;
+      isAudioPlaying = false;
+      if (activeAudio) {
+        activeAudio.onended = null;
+        activeAudio.onerror = null;
+        activeAudio.pause();
+        activeAudio = null;
+      }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      subtitleBar.classList.remove("visible");
+    }
+
+    function pauseVoice() {
+      if (activeAudio && !activeAudio.paused) {
+        activeAudio.pause();
+        isAudioPlaying = false;
+      }
+      if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
+        window.speechSynthesis.pause();
+      }
+    }
+
+    function resumeVoice() {
+      if (activeAudio && activeAudio.paused && !activeAudio.ended) {
+        activeAudio.play().then(() => { isAudioPlaying = true; }).catch(() => {});
+      }
+      if ("speechSynthesis" in window && window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+    }
+
+    function slugify(text) {
+      return text.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+    }
+
+    function speakText(text, clipKey = "") {
+      if (text) {
+        subtitleBar.textContent = text;
+        subtitleBar.classList.add("visible");
+      }
+      if (!voiceEnabled || !text) return Promise.resolve();
+      stopVoice();
+      subtitleBar.textContent = text;
+      subtitleBar.classList.add("visible");
+      const myToken = speakToken;
+
+      return new Promise(async (resolve) => {
+        const done = () => {
+          if (myToken === speakToken) isAudioPlaying = false;
+          resolve();
+        };
+        if (clipKey) {
+          const wavUrl = `audio/${clipKey}.wav`;
+          try {
+            const res = await fetch(wavUrl, { method: "HEAD" });
+            if (myToken !== speakToken) return resolve();
+            if (res.ok) {
+              const audio = new Audio(wavUrl);
+              activeAudio = audio;
+              lastAudioSrc = wavUrl;
+              isAudioPlaying = true;
+              audio.onended = done;
+              audio.onerror = done;
+              try {
+                await audio.play();
+                return;
+              } catch (_) {
+                return done();
+              }
+            }
+          } catch (_) {}
+        }
+        if (myToken !== speakToken) return resolve();
+        if ("speechSynthesis" in window) {
+          lastAudioSrc = "speechSynthesis";
+          isAudioPlaying = true;
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.rate = 0.98;
+          utter.onend = done;
+          utter.onerror = done;
+          window.speechSynthesis.speak(utter);
+          return;
+        }
+        done();
+      });
+    }
+
+    voiceToggleBtn.addEventListener("click", () => {
+      voiceEnabled = !voiceEnabled;
+      voiceToggleBtn.classList.toggle("active", voiceEnabled);
+      voiceToggleBtn.textContent = voiceEnabled ? "🔊 Voice: On" : "🔇 Voice: Off";
+      if (!voiceEnabled) stopVoice();
+    });
+
+    // --- 13. Natural Top-to-Bottom Scripts & Stations ---
+    const NARRATION_SCRIPTS = {
+      "Trachea (Windpipe)": {
+        1: "Welcome inside the body! Look right ahead at the ringed tube — that is your windpipe, called the trachea.",
+        2: "See how it splits into two paths? Those branches carry fresh air straight into both of your lungs.",
+        3: "Sturdy little rings keep your windpipe wide open like a bendy straw every single time you breathe!",
+      },
+      "Right Lung": {
+        1: "Now look at this big, soft pink cushion beside you — that is your Right Lung.",
+        2: "It connects to your windpipe branches and passes fresh oxygen right over to your beating heart.",
+        3: "Inside are millions of tiny air bubbles that puff up like balloons and give your body energy!",
+      },
+      "Heart": {
+        1: "Right in the center of our chest room is the star of the show — your beating Heart!",
+        2: "Blue veins bring tired blood back in, and the big red arch on top sends fresh blood back out.",
+        3: "Thump, thump! Your heart is a super-strong muscle that pumps blood from your head all the way to your toes!",
+      },
+      "Aortic Arch": {
+        1: "Look up above the heart at that big curved red bridge — that is the Aortic Arch.",
+        2: "Fresh blood shoots up out of the heart, curves over this arch, and flows down the red river beside your spine.",
+        3: "Those three branches on top work like express slides sending energy straight to your brain and arms!",
+      },
+      "Liver": {
+        1: "Now we are inside the tummy room! On your left is your smooth, wedge-shaped Liver.",
+        2: "It sits right next to your stomach and intestines, cleaning every single nutrient from your lunch.",
+        3: "Your liver is a friendly chemistry lab that stores energy so you can run, jump, and play!",
+      },
+      "Stomach": {
+        1: "Right beside the liver hangs your pink, J-shaped Stomach!",
+        2: "Food slides down the esophagus from above, then leaves the stomach into your wiggly small intestine below.",
+        3: "Your stomach is a stretchy tummy blender that turns crunchy apples and snacks into warm, smooth soup!",
+      },
+      "Small Intestine": {
+        1: "Look right in front of you at the wiggly, coiled Small Intestine.",
+        2: "It connects your stomach above to the wider large intestine framing it all around.",
+        3: "Millions of tiny soft fingers inside soak up vitamins and energy from your food to help you grow strong!",
+      },
+      "Right Kidney": {
+        1: "Let's visit the back wall! Tucked beside your spine is your bean-shaped Kidney.",
+        2: "Blood comes in from the red river, gets washed clean, returns to the blue river, and extra water goes down the little tubes.",
+        3: "Your kidneys are like magic water filters that keep your blood squeaky clean all day and all night!",
+      },
+    };
+
+    const topToBottomOrder = ["Trachea (Windpipe)", "Right Lung", "Heart", "Aortic Arch", "Liver", "Stomach", "Small Intestine", "Right Kidney"];
+    const organStations = topToBottomOrder.map((id) => {
+      const d = organMeshesById.get(id)[0].userData;
+      return { organId: id, preset: d.preset, deckY: d.deckY, position: d.cameraPos.clone(), target: d.cameraTarget.clone() };
+    });
+    let currentStationIndex = 2; // Start at Heart inside the Chest Room!
+
+    function getActCameraPos(basePos, target, act) {
+      const offset = basePos.clone().sub(target);
+      const scale = act === 1 ? 1.25 : act === 2 ? 1.05 : 0.78;
+      offset.multiplyScalar(scale);
+      if (act === 2) offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), 0.14);
+      return target.clone().add(offset);
+    }
+
+    const presets = {
+      2: { position: new THREE.Vector3(0.45, 12.2, 3.6), target: new THREE.Vector3(0.2, 12.1, 0.1), deckY: 9.6, inside: true, organId: "Heart" },
+      3: { position: new THREE.Vector3(0.0, 7.6, 4.2), target: new THREE.Vector3(0.0, 7.2, 0.4), deckY: 3.4, inside: true, organId: "Stomach" },
+      4: { position: new THREE.Vector3(0.0, 7.9, -4.4), target: new THREE.Vector3(0.0, 7.7, -1.1), deckY: 5.2, inside: true, organId: "Right Kidney" },
+      1: { position: new THREE.Vector3(0.0, 9.6, 18.2), target: new THREE.Vector3(0.0, 9.3, 0.0), deckY: 0.0, inside: false, organId: null },
+    };
+
+    const euler = new THREE.Euler(0, 0, 0, "YXZ");
+    const flyState = { active: false, goalPos: new THREE.Vector3(), goalQuat: new THREE.Quaternion() };
+    const presetButtons = Array.from(document.querySelectorAll(".preset-btn"));
+
+    function setRoomEnvironment(inside, deckY) {
+      cavernGroup.visible = inside;
+      deckGroup.visible = inside;
+      if (inside) deckTargetY = deckY;
+    }
+
+    function flyToPose(position, target, immediate = false) {
+      const lookMat = new THREE.Matrix4().lookAt(position, target, new THREE.Vector3(0, 1, 0));
+      const targetQuat = new THREE.Quaternion().setFromRotationMatrix(lookMat);
+      if (immediate) {
+        camera.position.copy(position);
+        camera.quaternion.copy(targetQuat);
+        euler.setFromQuaternion(camera.quaternion, "YXZ");
+        flyState.active = false;
+      } else {
+        flyState.goalPos.copy(position);
+        flyState.goalQuat.copy(targetQuat);
+        flyState.active = true;
+      }
+    }
+
+    // --- 14. Crisp Spotlight vs Muted Frosted Glass (Zero Hazy Clutter!) ---
+    const inspectorCard = document.getElementById("inspectorCard");
+    const inspectorName = document.getElementById("inspectorName");
+    const inspectorSystem = document.getElementById("inspectorSystem");
+    const inspectorFn = document.getElementById("inspectorFn");
+    const inspectorLegend = document.getElementById("inspectorLegend");
+    const inspectorNeighbors = document.getElementById("inspectorNeighbors");
+    const contextModeBtn = document.getElementById("contextModeBtn");
+    const actTabs = Array.from(document.querySelectorAll(".act-tab"));
+
+    const ORGAN_LEGENDS = {
+      "Heart": [
+        { color: "#4f63e8", title: "Right Atrium (Top Right)", desc: "Receives incoming used blood from the body." },
+        { color: "#9d2b6b", title: "Right Ventricle (Bottom Right)", desc: "Pumps blood to the lungs to pick up oxygen." },
+        { color: "#f43f5e", title: "Left Atrium (Top Left)", desc: "Receives fresh oxygen-rich blood from the lungs." },
+        { color: "#d91c38", title: "Left Ventricle (Bottom Left)", desc: "Strongest chamber — pumps blood to the whole body." },
+        { color: "#fef08a", title: "Gold Valve Rings", desc: "One-way doors that keep blood flowing forward." },
+        { color: "#60a5fa", arrow: true, title: "Blue Arrows (Incoming)", desc: "Used blood returning to the Heart (shown in Act 2 & 3)." },
+        { color: "#ff5252", arrow: true, title: "Red Arrows (Outgoing)", desc: "Fresh oxygen-rich blood leaving via Aorta (Act 2 & 3)." },
+      ],
+      "Trachea (Windpipe)": [
+        { color: "#f8f4ed", title: "Cartilage Rings", desc: "Keep your airway propped open when you breathe." },
+        { color: "#67e8f9", arrow: true, title: "Cyan Arrows (Incoming Air)", desc: "Fresh oxygen gliding down into both lungs (Act 2 & 3)." },
+      ],
+      "Right Lung": [
+        { color: "#f7a8b8", title: "Soft Spongy Lobes", desc: "Fill with air and pass oxygen into your blood." },
+        { color: "#67e8f9", arrow: true, title: "Cyan Arrows (Incoming Air)", desc: "Air arriving through the bronchi (Act 2 & 3)." },
+      ],
+      "Aortic Arch": [
+        { color: "#ff5252", arrow: true, title: "Red Arrows (Outgoing Blood)", desc: "High-speed oxygen-rich blood heading from Heart to body." },
+      ],
+      "Liver": [
+        { color: "#9b2727", title: "Smooth Wedge Organ", desc: "Cleans nutrients from food and stores energy." },
+        { color: "#60a5fa", arrow: true, title: "Blue Arrows (Returning Blood)", desc: "Cleaned blood traveling back up toward the Heart." },
+      ],
+      "Stomach": [
+        { color: "#f4728c", title: "J-Shaped Muscular Pouch", desc: "Squeezes and mixes food into soft energy soup." },
+        { color: "#facc15", title: "Try 🍎 Eat!", desc: "Watch an apple slide inside and churn in real time." },
+      ],
+      "Small Intestine": [
+        { color: "#fb92a8", title: "Coiled Nutrient Tube", desc: "Absorbs vitamins and fuel into your bloodstream." },
+        { color: "#e13258", title: "Large Intestine Frame", desc: "Absorbs water and finishes the digestion trip." },
+      ],
+      "Right Kidney": [
+        { color: "#a61d48", title: "Bean-Shaped Filters", desc: "Wash your blood clean all day and night." },
+        { color: "#ff5252", arrow: true, title: "Red Arrows (Incoming Blood)", desc: "Blood arriving from the descending aorta to be filtered." },
+        { color: "#60a5fa", arrow: true, title: "Blue Arrows (Cleaned Blood)", desc: "Clean blood returning up the vena cava to the Heart." },
+      ],
+    };
+
+    let selectedOrganId = null;
+    let selectedOrganData = null;
+    let currentAct = 1;
+    let spotlightOn = true;
+
+    function applySpotlightContrast() {
+      // Always clear cutaway clipping planes first when not in cutaway Eat mode
+      for (const m of [esophagusMesh, stomachMesh, smallIntMesh, largeIntMesh]) {
+        m.material.clippingPlanes = [];
+      }
+      if (appleState.active && appleState.viewMode === "cutaway") {
+        const cutawayMeshes = new Set([esophagusMesh, stomachMesh, smallIntMesh, largeIntMesh]);
+        for (const [id, meshes] of organMeshesById.entries()) {
+          for (const m of meshes) {
+            const ud = m.material.userData;
+            if (cutawayMeshes.has(m)) {
+              // Sliced-open solid 3D cutaway showing hollow interior trough!
+              m.material.color.copy(ud.origColor);
+              if (m.material.emissive) { m.material.emissive.copy(ud.origColor); m.material.emissiveIntensity = 0.18; }
+              m.material.opacity = 1.0;
+              m.material.transparent = false;
+              m.material.depthWrite = true;
+              m.material.side = THREE.DoubleSide;
+              m.material.clippingPlanes = [cutawayPlane];
+              m.renderOrder = 0;
+            } else {
+              m.material.color.copy(MUTED_COLOR);
+              if (m.material.emissive) { m.material.emissive.setHex(0x000000); m.material.emissiveIntensity = 0; }
+              m.material.opacity = 0.07;
+              m.material.transparent = true;
+              m.material.depthWrite = false;
+              m.renderOrder = 2;
+            }
+          }
+        }
+        return;
+      }
+      if (!spotlightOn || !selectedOrganData) {
+        for (const meshes of organMeshesById.values()) for (const m of meshes) m.renderOrder = 0;
+        for (const mat of allOrganMaterials) {
+          mat.color.copy(mat.userData.origColor);
+          if (mat.emissive) { mat.emissive.copy(mat.userData.origEmissive); mat.emissiveIntensity = mat.userData.origEmissiveIntensity; }
+          mat.opacity = mat.userData.origOpacity;
+          mat.transparent = mat.userData.origTransparent;
+          mat.depthWrite = true;
+        }
+        return;
+      }
+
+      const neighborSet = new Set(selectedOrganData.connectsTo || []);
+      for (const [id, meshes] of organMeshesById.entries()) {
+        const isSelected = id === selectedOrganData.organId;
+        const isNeighbor = neighborSet.has(id);
+        // Act 1 & 3: ONLY selected organ is vivid & crisp; Act 2: selected + neighbors are vivid!
+        const keepVivid = isSelected || (currentAct === 2 && isNeighbor);
+        for (const m of meshes) {
+          const ud = m.material.userData;
+          if (keepVivid) {
+            m.material.color.copy(ud.origColor);
+            m.material.opacity = 1.0;
+            m.material.transparent = false;
+            m.material.depthWrite = true;
+            if (m.material.emissive) {
+              m.material.emissive.copy(isSelected ? ud.origColor : new THREE.Color(0x38bdf8));
+              m.material.emissiveIntensity = isSelected ? 0.28 : 0.2;
+            }
+          } else {
+            m.material.color.copy(MUTED_COLOR);
+            if (m.material.emissive) { m.material.emissive.setHex(0x000000); m.material.emissiveIntensity = 0; }
+            m.material.opacity = 0.16;
+            m.material.transparent = true;
+            m.material.depthWrite = false;
+          }
+        }
+      }
+      const c = getOrganCenter(selectedOrganData.organId);
+      focusLight.position.set(c.x, c.y + 0.5, c.z + 1.8);
+      focusLight.intensity = 3.8;
+    }
+
+    function clearSelection() {
+      selectedOrganId = null;
+      selectedOrganData = null;
+      applySpotlightContrast();
+      inspectorCard.classList.remove("visible");
+    }
+
+    function setActiveAct(act, shouldSpeak = false) {
+      currentAct = act;
+      for (const tab of actTabs) tab.classList.toggle("active", Number(tab.dataset.act) === act);
+      if (selectedOrganData) {
+        const copy = NARRATION_SCRIPTS[selectedOrganData.organId]?.[act] || "";
+        inspectorFn.textContent = copy;
+        applySpotlightContrast();
+        if (!tourState.active) {
+          flyToPose(getActCameraPos(selectedOrganData.cameraPos, selectedOrganData.cameraTarget, act), selectedOrganData.cameraTarget, false);
+        }
+        if (shouldSpeak) return speakText(copy, `${slugify(selectedOrganData.organId)}_act${act}`);
+      }
+      return Promise.resolve();
+    }
+
+    for (const tab of actTabs) tab.addEventListener("click", () => setActiveAct(Number(tab.dataset.act), true));
+
+    function selectOrgan(organData, act = 1, shouldSpeak = false) {
+      selectedOrganId = organData.organId;
+      selectedOrganData = organData;
+      const idx = organStations.findIndex((s) => s.organId === organData.organId);
+      if (idx >= 0) currentStationIndex = idx;
+
+      inspectorName.textContent = organData.name;
+      inspectorSystem.textContent = organData.system;
+      inspectorLegend.innerHTML = "";
+      for (const item of ORGAN_LEGENDS[organData.organId] || []) {
+        const row = document.createElement("div");
+        row.className = "legend-item";
+        row.innerHTML = `<span class="legend-swatch${item.arrow ? " arrow" : ""}" style="background:${item.color};color:${item.color}"></span><div><strong>${item.title}:</strong> ${item.desc}</div>`;
+        inspectorLegend.appendChild(row);
+      }
+      inspectorNeighbors.innerHTML = "";
+      for (const nName of organData.connectsTo || []) {
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.className = "neighbor-chip"; btn.textContent = `→ ${nName}`;
+        btn.addEventListener("click", () => {
+          setGuidedTour(false);
+          const nMeshes = organMeshesById.get(nName);
+          if (nMeshes && nMeshes.length > 0) {
+            const td = nMeshes[0].userData;
+            setRoomEnvironment(true, td.deckY);
+            selectOrgan(td, 1, true);
+          }
+        });
+        inspectorNeighbors.appendChild(btn);
+      }
+      inspectorCard.classList.add("visible");
+      return setActiveAct(act, shouldSpeak);
+    }
+
+    document.getElementById("speakNowBtn").addEventListener("click", () => {
+      if (selectedOrganData) speakText(NARRATION_SCRIPTS[selectedOrganData.organId]?.[currentAct] || "", `${slugify(selectedOrganData.organId)}_act${currentAct}`);
+    });
+    contextModeBtn.addEventListener("click", () => {
+      spotlightOn = !spotlightOn;
+      contextModeBtn.classList.toggle("active", spotlightOn);
+      contextModeBtn.textContent = spotlightOn ? "Spotlight: On" : "Spotlight: Off";
+      applySpotlightContrast();
+    });
+    document.getElementById("inspectorCloseBtn").addEventListener("click", () => { clearSelection(); stopVoice(); });
+
+    function applyPreset(key, immediate = false) {
+      stopEatShow();
+      const p = presets[key];
+      if (!p) return;
+      for (const btn of presetButtons) btn.classList.toggle("active", btn.dataset.preset === String(key));
+      setRoomEnvironment(p.inside, p.deckY);
+      flyToPose(p.position, p.target, immediate);
+      if (p.organId && !gameState.active) {
+        const meshes = organMeshesById.get(p.organId);
+        if (meshes && meshes.length > 0) selectOrgan(meshes[0].userData, 1, false);
+      } else {
+        clearSelection();
+      }
+    }
+
+    function goToStation(index) {
+      stopEatShow();
+      currentStationIndex = ((index % organStations.length) + organStations.length) % organStations.length;
+      const st = organStations[currentStationIndex];
+      for (const btn of presetButtons) btn.classList.toggle("active", btn.dataset.preset === String(st.preset));
+      setRoomEnvironment(true, st.deckY);
+      const meshes = organMeshesById.get(st.organId);
+      if (meshes && meshes.length > 0) selectOrgan(meshes[0].userData, 1, true);
+    }
+
+    // --- 15. Working Guided Tour with Real Pause/Resume ---
+    const topBanner = document.getElementById("topBanner");
+    const bannerBadge = document.getElementById("bannerBadge");
+    const bannerText = document.getElementById("bannerText");
+    const bannerModeBtn = document.getElementById("bannerModeBtn");
+    const bannerActionBtn = document.getElementById("bannerActionBtn");
+    const tourToggleBtn = document.getElementById("tourToggleBtn");
+
+    const tourState = { active: false, paused: false, stopIndex: 0, act: 1, actElapsed: 0, goalPos: new THREE.Vector3(), goalTarget: new THREE.Vector3(), runId: 0 };
+
+    function updateTopBanner() {
+      bannerModeBtn.style.display = appleState.active ? "inline-block" : "none";
+      if (gameState.active) {
+        const m = gameMissions[gameState.missionIdx];
+        bannerBadge.textContent = `★ ${gameState.stars} / ${gameMissions.length}`;
+        bannerText.textContent = m.label;
+        bannerActionBtn.textContent = "Replay Clue 🔊";
+        topBanner.classList.add("visible");
+      } else if (appleState.active) {
+        const st = appleStages[Math.min(appleState.stageIdx, appleStages.length - 1)];
+        bannerBadge.textContent = appleState.viewMode === "tunnel" ? "🍎 Inside Organ" : "🍎 3D Cutaway";
+        bannerText.textContent = st.label;
+        bannerModeBtn.textContent = appleState.viewMode === "tunnel" ? "Switch to Cutaway" : "Go Inside Tunnel";
+        bannerActionBtn.textContent = "Stop ✕";
+        topBanner.classList.add("visible");
+      } else if (tourState.active) {
+        const stop = organStations[tourState.stopIndex];
+        const actNames = { 1: "1. Meet It", 2: "2. Neighbors", 3: "3. How It Works" };
+        bannerBadge.textContent = `Stop ${tourState.stopIndex + 1}/${organStations.length} · ${actNames[tourState.act]}`;
+        bannerText.textContent = stop.organId;
+        bannerActionBtn.textContent = tourState.paused ? "Resume ▶" : "Pause ⏸";
+        topBanner.classList.add("visible");
+      } else {
+        topBanner.classList.remove("visible");
+      }
+    }
+
+    async function runTourAct(stopIdx, act, runId) {
+      if (!tourState.active || tourState.runId !== runId) return;
+      tourState.stopIndex = ((stopIdx % organStations.length) + organStations.length) % organStations.length;
+      currentStationIndex = tourState.stopIndex;
+      tourState.act = act;
+      tourState.actElapsed = 0;
+
+      const stop = organStations[tourState.stopIndex];
+      for (const btn of presetButtons) btn.classList.toggle("active", btn.dataset.preset === String(stop.preset));
+      setRoomEnvironment(true, stop.deckY);
+      tourState.goalTarget.copy(stop.target);
+      tourState.goalPos.copy(getActCameraPos(stop.position, stop.target, act));
+
+      const meshes = organMeshesById.get(stop.organId);
+      let speakPromise = Promise.resolve();
+      if (meshes && meshes.length > 0) {
+        speakPromise = act === 1 ? selectOrgan(meshes[0].userData, 1, true) : setActiveAct(act, true);
+      }
+      updateTopBanner();
+
+      const minWait = new Promise((r) => setTimeout(r, voiceEnabled ? 2200 : 4000));
+      await Promise.all([speakPromise, minWait]);
+      await new Promise((r) => setTimeout(r, 850));
+
+      while (tourState.active && tourState.paused && tourState.runId === runId) {
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      if (!tourState.active || tourState.runId !== runId) return;
+
+      if (act < 3) runTourAct(tourState.stopIndex, act + 1, runId);
+      else runTourAct(tourState.stopIndex + 1, 1, runId);
+    }
+
+    function setGuidedTour(active) {
+      if (tourState.active === active) return;
+      tourState.active = active;
+      tourState.paused = false;
+      tourState.runId += 1;
+      tourToggleBtn.classList.toggle("active", active);
+      tourToggleBtn.textContent = active ? "Tour: On (T)" : "Tour: Off (T)";
+      if (active) {
+        stopEatShow();
+        if (gameState.active) setGameMode(false);
+        flyState.active = false;
+        runTourAct(0, 1, tourState.runId);
+      } else {
+        stopVoice();
+      }
+      updateTopBanner();
+    }
+
+    function toggleTourPause() {
+      if (!tourState.active) return;
+      tourState.paused = !tourState.paused;
+      if (tourState.paused) pauseVoice();
+      else resumeVoice();
+      updateTopBanner();
+    }
+
+    tourToggleBtn.addEventListener("click", () => setGuidedTour(!tourState.active));
+
+    // --- 16. Exciting 100% Kokoro-Voiced 5-Year-Old Game! ---
+    const exploreModeBtn = document.getElementById("exploreModeBtn");
+    const gameModeBtn = document.getElementById("gameModeBtn");
+    const gameMissions = [
+      { target: "Heart", preset: 2, label: "Tap the red beating Heart!", clip: "game_mission_0", text: "Let's play Body Explorer! Can you tap the red beating Heart right in front of you?" },
+      { target: "Right Lung", preset: 2, label: "Tap a soft pink Lung!", clip: "game_mission_1", text: "Awesome! Now can you tap a soft pink Lung that puffs up when you breathe?" },
+      { target: "Stomach", preset: 3, label: "Tap the J-shaped Stomach!", clip: "game_mission_2", text: "Yay! Next, let's go to the tummy room. Can you tap the J-shaped Stomach?" },
+      { target: "Liver", preset: 3, label: "Tap the smooth brown Liver!", clip: "game_mission_3", text: "Super! Now tap the smooth brown Liver sitting right next to the stomach!" },
+      { target: "Small Intestine", preset: 3, label: "Tap the wiggly Small Intestine!", clip: "game_mission_4", text: "You are amazing! Tap the wiggly, coiled Small Intestine right below the stomach!" },
+      { target: "Right Kidney", preset: 4, label: "Tap a bean-shaped Kidney!", clip: "game_mission_5", text: "Last star! Tap a dark-red bean-shaped Kidney on the back wall!" },
+    ];
+    const gameState = { active: false, missionIdx: 0, stars: 0 };
+
+    function startMission(idx) {
+      gameState.missionIdx = idx;
+      const m = gameMissions[idx];
+      applyPreset(m.preset, false);
+      clearSelection();
+      updateTopBanner();
+      speakText(m.text, m.clip);
+    }
+
+    function setGameMode(active) {
+      gameState.active = active;
+      exploreModeBtn.classList.toggle("active", !active);
+      gameModeBtn.classList.toggle("game-active", active);
+      if (active) {
+        stopEatShow();
+        setGuidedTour(false);
+        heartRateBoost = 0;
+        deepBreathBoost = 0;
+        runHeartBtn.classList.remove("running");
+        deepBreathBtn.classList.remove("running");
+        gameState.stars = 0;
+        spotlightOn = false;
+        contextModeBtn.classList.remove("active");
+        contextModeBtn.textContent = "Spotlight: Off";
+        applySpotlightContrast();
+        startMission(0);
+      } else {
+        spotlightOn = true;
+        contextModeBtn.classList.add("active");
+        contextModeBtn.textContent = "Spotlight: On";
+        stopVoice();
+        updateTopBanner();
+      }
+    }
+
+    exploreModeBtn.addEventListener("click", () => setGameMode(false));
+    gameModeBtn.addEventListener("click", () => setGameMode(true));
+
+    bannerActionBtn.addEventListener("click", () => {
+      if (gameState.active) {
+        const m = gameMissions[gameState.missionIdx];
+        speakText(m.text, m.clip);
+      } else if (appleState.active) {
+        stopEatShow();
+        stopVoice();
+      } else if (tourState.active) {
+        toggleTourPause();
+      }
+    });
+
+    // --- 17. Unmistakable Kid Action Mini-Shows (Eat, Breath, Run) ---
+    const vitalsBpm = document.getElementById("vitalsBpm");
+    const vitalsBreath = document.getElementById("vitalsBreath");
+    const eatAppleBtn = document.getElementById("eatAppleBtn");
+    const deepBreathBtn = document.getElementById("deepBreathBtn");
+    const runHeartBtn = document.getElementById("runHeartBtn");
+    let heartRateBoost = 0;
+    let deepBreathBoost = 0;
+    let stomachChurnBoost = 0;
+
+    function setBodyWorldVisible(visible) {
+      spineGroup.visible = visible;
+      respiratoryGroup.visible = visible;
+      cardiovascularGroup.visible = visible;
+      digestiveGroup.visible = visible;
+      renalGroup.visible = visible;
+      cavernGroup.visible = visible;
+      deckGroup.visible = visible;
+    }
+
+    function setEatViewMode(mode) {
+      appleState.viewMode = mode;
+      if (!appleState.active) return;
+      const inTunnel = mode === "tunnel";
+      digestiveTunnelGroup.visible = inTunnel;
+      setBodyWorldVisible(!inTunnel);
+      appleGroup.visible = !inTunnel;
+      peristalsisRing.visible = !inTunnel;
+      if (!inTunnel) {
+        setRoomEnvironment(true, appleStages[appleState.stageIdx].deckY);
+        applySpotlightContrast();
+      }
+      updateTopBanner();
+    }
+
+    bannerModeBtn.addEventListener("click", () => {
+      if (!appleState.active) return;
+      setEatViewMode(appleState.viewMode === "tunnel" ? "cutaway" : "tunnel");
+    });
+
+    function stopEatShow() {
+      if (!appleState.active) return;
+      appleState.active = false;
+      digestiveTunnelGroup.visible = false;
+      setBodyWorldVisible(true);
+      appleGroup.visible = false;
+      peristalsisRing.visible = false;
+      eatAppleBtn.classList.remove("running");
+      applySpotlightContrast();
+      updateTopBanner();
+      flyToPose(presets[2].position, presets[2].target, false);
+    }
+
+    eatAppleBtn.addEventListener("click", () => {
+      setGuidedTour(false);
+      if (gameState.active) setGameMode(false);
+      heartRateBoost = 0; runHeartBtn.classList.remove("running");
+      deepBreathBoost = 0; deepBreathBtn.classList.remove("running");
+      clearSelection();
+      appleState.active = true;
+      appleState.stageIdx = 0;
+      appleState.stageTime = 0;
+      appleLeaf.visible = true;
+      appleBodyMat.color.setHex(0xfacc15);
+      appleBodyMat.emissive.setHex(0xd97706);
+      appleGroup.scale.setScalar(1.0);
+      appleStages[0].curve.getPointAt(0, appleGroup.position);
+      setEatViewMode("tunnel");
+      eatAppleBtn.classList.add("running");
+      playChime([440, 554.37, 659.25], 0.12);
+      speakText("Chomp, chomp! Watch the golden apple slide down the throat, splash into the stomach, and wiggle through the intestines!", "action_eat");
+    });
+
+    deepBreathBtn.addEventListener("click", () => {
+      stopEatShow();
+      setGuidedTour(false);
+      heartRateBoost = 0; runHeartBtn.classList.remove("running");
+      clearSelection();
+      setRoomEnvironment(true, 9.6);
+      flyToPose(new THREE.Vector3(0.0, 12.8, 4.1), new THREE.Vector3(0.0, 12.75, -0.2), false);
+      deepBreathBoost = 6.0;
+      deepBreathBtn.classList.add("running");
+      playChime([392, 523.25], 0.18);
+      speakText("Breathe in big and deep! Watch both pink lungs puff up with sparkling blue air bubbles!", "action_breath");
+    });
+
+    runHeartBtn.addEventListener("click", () => {
+      stopEatShow();
+      setGuidedTour(false);
+      deepBreathBoost = 0; deepBreathBtn.classList.remove("running");
+      clearSelection();
+      setRoomEnvironment(true, 9.6);
+      flyToPose(new THREE.Vector3(0.45, 12.15, 2.75), new THREE.Vector3(0.32, 12.05, 0.25), false);
+      heartRateBoost = 6.5;
+      runHeartBtn.classList.add("running");
+      playChime([523.25, 659.25, 783.99], 0.1);
+      speakText("Ready, set, run! Feel your heart pound super fast as red blood cells zoom through the pipes!", "action_run");
+    });
+
+    // --- 18. Input, Raycasting & Controls ---
+    const pressedKeys = new Set();
+    let moveSpeed = 5.0;
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    const hoverTooltip = document.getElementById("hoverTooltip");
+    const hoverName = document.getElementById("hoverName");
+    let hoverDirty = false, hoverClientX = 0, hoverClientY = 0;
+    let isDragging = false, pointerDownX = 0, pointerDownY = 0, lastX = 0, lastY = 0;
+
+    function findOrganHit(clientX, clientY) {
+      pointerNdc.x = (clientX / window.innerWidth) * 2 - 1;
+      pointerNdc.y = -(clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, camera);
+      return raycaster.intersectObjects(inspectableMeshes, false).find((h) => Boolean(h.object.userData?.name));
+    }
+
+    const zoomDir = new THREE.Vector3();
+    const bodyCenterRef = new THREE.Vector3(0, 9.5, 0);
+
+    function zoomCamera(step) {
+      if (tourState.active) setGuidedTour(false);
+      stopEatShow();
+      flyState.active = false;
+      camera.getWorldDirection(zoomDir);
+      const nextPos = camera.position.clone().addScaledVector(zoomDir, step);
+      const dist = nextPos.distanceTo(bodyCenterRef);
+      if (dist > 28) return;
+      camera.position.copy(nextPos);
+      // Automatically switch between Inside Cavern and Complete Body when zooming across the torso wall
+      const horizDist = Math.hypot(camera.position.x, camera.position.z);
+      if (horizDist > 5.3 && cavernGroup.visible) {
+        setRoomEnvironment(false, 0);
+      } else if (horizDist < 4.7 && !cavernGroup.visible && camera.position.y > 2.5 && camera.position.y < 17.5) {
+        setRoomEnvironment(true, camera.position.y > 9.8 ? 9.6 : 3.4);
+      }
+    }
+
+    function showCompleteBody() {
+      stopEatShow();
+      setGuidedTour(false);
+      if (gameState.active) setGameMode(false);
+      heartRateBoost = 0; runHeartBtn.classList.remove("running");
+      deepBreathBoost = 0; deepBreathBtn.classList.remove("running");
+      stomachChurnBoost = 0;
+      stopVoice();
+      applyPreset(1, false);
+    }
+
+    function resetToInitialState() {
+      stopEatShow();
+      setGuidedTour(false);
+      if (gameState.active) setGameMode(false);
+      heartRateBoost = 0; runHeartBtn.classList.remove("running");
+      deepBreathBoost = 0; deepBreathBtn.classList.remove("running");
+      stomachChurnBoost = 0;
+      stopVoice();
+      spotlightOn = true;
+      contextModeBtn.classList.add("active");
+      contextModeBtn.textContent = "Spotlight: On";
+      currentStationIndex = 2;
+      applyPreset(2, false);
+    }
+
+    document.getElementById("zoomInBtn").addEventListener("click", () => zoomCamera(1.4));
+    document.getElementById("zoomOutBtn").addEventListener("click", () => zoomCamera(-1.4));
+    document.getElementById("fullBodyBtn").addEventListener("click", showCompleteBody);
+    document.getElementById("resetViewBtn").addEventListener("click", resetToInitialState);
+
+    document.getElementById("prevStationBtn").addEventListener("click", () => { setGuidedTour(false); goToStation(currentStationIndex - 1); });
+    document.getElementById("nextStationBtn").addEventListener("click", () => { setGuidedTour(false); goToStation(currentStationIndex + 1); });
+    for (const btn of presetButtons) btn.addEventListener("click", () => { setGuidedTour(false); applyPreset(Number(btn.dataset.preset), false); });
+
+    const hudEl = document.getElementById("hud");
+    const collapseBtn = document.getElementById("collapseBtn");
+    collapseBtn.addEventListener("click", () => {
+      const c = hudEl.classList.toggle("collapsed");
+      collapseBtn.textContent = c ? "+" : "−";
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.target instanceof HTMLInputElement) return;
+      const lower = e.key.toLowerCase();
+      if (e.key === " " && tourState.active) { e.preventDefault(); toggleTourPause(); return; }
+      if (e.key === "Escape") { setGuidedTour(false); clearSelection(); stopVoice(); return; }
+      if (lower === "v") { voiceToggleBtn.click(); return; }
+      if (lower === "t") { setGuidedTour(!tourState.active); return; }
+      if (lower === "r") { resetToInitialState(); return; }
+      if (e.key === "+" || e.key === "=") { zoomCamera(1.4); return; }
+      if (e.key === "-" || e.key === "_") { zoomCamera(-1.4); return; }
+      if (lower === "n") { setGuidedTour(false); goToStation(currentStationIndex + 1); return; }
+      if (lower === "b") { setGuidedTour(false); goToStation(currentStationIndex - 1); return; }
+      if (["1", "2", "3", "4"].includes(e.key)) { setGuidedTour(false); applyPreset(Number(e.key), false); return; }
+      if (["w", "a", "s", "d", "q", "e"].includes(lower)) setGuidedTour(false);
+      pressedKeys.add(lower);
+    });
+    window.addEventListener("keyup", (e) => pressedKeys.delete(e.key.toLowerCase()));
+
+    container.addEventListener("pointerdown", (e) => {
+      isDragging = true; pointerDownX = lastX = e.clientX; pointerDownY = lastY = e.clientY;
+      container.classList.add("dragging"); flyState.active = false;
+      if (tourState.active) setGuidedTour(false);
+      hoverTooltip.classList.remove("visible");
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      const wasDragging = isDragging;
+      isDragging = false; container.classList.remove("dragging");
+      if (!wasDragging) return;
+      if (Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY) <= 5 && e.target === renderer.domElement) {
+        const hit = findOrganHit(e.clientX, e.clientY);
+        if (!hit) { if (!gameState.active) clearSelection(); return; }
+        const data = hit.object.userData;
+        if (gameState.active) {
+          const m = gameMissions[gameState.missionIdx];
+          if (data.organId === m.target) {
+            gameState.stars += 1;
+            playChime([523.25, 659.25, 783.99, 1046.5], 0.16);
+            spawnSparkles(getOrganCenter(data.organId), 32);
+            if (data.organId === "Heart") heartRateBoost = 3.0;
+            if (data.organId === "Right Lung") deepBreathBoost = 3.0;
+            if (data.organId === "Stomach") stomachChurnBoost = 3.0;
+            updateTopBanner();
+            const isVictory = gameState.stars >= gameMissions.length;
+            const winClip = isVictory ? "game_victory" : `game_win_${(gameState.stars - 1) % 3}`;
+            const winText = isVictory
+              ? "Hooray! You collected all six gold stars! You are an official Body Explorer champion!"
+              : "Woohoo! You found it! Here comes a shiny gold star!";
+            speakText(winText, winClip).then(() => {
+              if (!gameState.active) return;
+              if (isVictory) { gameState.stars = 0; startMission(0); }
+              else startMission((gameState.missionIdx + 1) % gameMissions.length);
+            });
+          } else {
+            playChime([280, 220], 0.12);
+            const oopsIdx = Math.floor(Math.random() * 2);
+            speakText("Good try! Try tapping another organ nearby!", `game_oops_${oopsIdx}`);
+          }
+        } else {
+          selectOrgan(data, 1, true);
+        }
+      }
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!isDragging) {
+        if (e.target === renderer.domElement) { hoverClientX = e.clientX; hoverClientY = e.clientY; hoverDirty = true; }
+        else { hoverDirty = false; hoverTooltip.classList.remove("visible"); }
+        return;
+      }
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      euler.setFromQuaternion(camera.quaternion, "YXZ");
+      euler.y -= dx * 0.0045;
+      euler.x = THREE.MathUtils.clamp(euler.x - dy * 0.0045, -1.48, 1.48);
+      camera.quaternion.setFromEuler(euler);
+    });
+
+    container.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const step = THREE.MathUtils.clamp(-e.deltaY * 0.008, -1.6, 1.6);
+      zoomCamera(step);
+    }, { passive: false });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // START INSIDE THE GIANT HEART ROOM BY DEFAULT!
+    applyPreset(2, true);
+
+    // --- 19. Animation Loop ---
+    const clock = new THREE.Clock();
+    const forward = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    let physTime = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      physTime += dt;
+
+      if (heartRateBoost > 0) {
+        heartRateBoost = Math.max(0, heartRateBoost - dt);
+        if (heartRateBoost === 0) runHeartBtn.classList.remove("running");
+      }
+      if (deepBreathBoost > 0) {
+        deepBreathBoost = Math.max(0, deepBreathBoost - dt);
+        if (deepBreathBoost === 0) deepBreathBtn.classList.remove("running");
+      }
+      if (stomachChurnBoost > 0) stomachChurnBoost = Math.max(0, stomachChurnBoost - dt);
+
+      // Two-Step Lub-Dub 4-Chamber Heartbeat (72 BPM -> 145 BPM): Atria squeeze FIRST, Ventricles SECOND!
+      const currentBpm = heartRateBoost > 0 ? 145 : 72;
+      vitalsBpm.textContent = `💓 ${currentBpm} BPM`;
+      const bpmHz = currentBpm / 60;
+      const beatPhase = (physTime * bpmHz) % 1.0;
+      const atriaPulse = Math.exp(-Math.pow((beatPhase - 0.14) / 0.07, 2));
+      const ventPulse = Math.exp(-Math.pow((beatPhase - 0.30) / 0.085, 2));
+      const hAmp = heartRateBoost > 0 ? 0.19 : 0.09;
+      const aScale = 1.0 + hAmp * atriaPulse;
+      const vScale = 1.0 + hAmp * ventPulse;
+      atriaGroup.scale.set(aScale, 1.0 + (aScale - 1.0) * 0.75, aScale);
+      ventriclesGroup.scale.set(vScale, 1.0 + (vScale - 1.0) * 0.85, vScale);
+      cavernWallMat.emissiveIntensity = heartRateBoost > 0 ? 0.65 + 0.3 * ventPulse : 0.65;
+
+      // Dramatic Deep Breathing
+      const breathFreq = deepBreathBoost > 0 ? 2.6 : 1.4;
+      const breathSin = Math.sin(physTime * breathFreq);
+      const breath = 0.5 + 0.5 * breathSin;
+      const breathAmp = deepBreathBoost > 0 ? 0.22 : 0.04;
+      rightLungPivot.scale.set(1 + breathAmp * breath, 1 + breathAmp * 0.6 * breath, 1 + breathAmp * 1.1 * breath);
+      leftLungPivot.scale.set(1 + breathAmp * breath, 1 + breathAmp * 0.6 * breath, 1 + breathAmp * 1.1 * breath);
+      vitalsBreath.textContent = deepBreathBoost > 0
+        ? (Math.cos(physTime * breathFreq) >= 0 ? "💨 Breathing IN!" : "💨 Breathing OUT!")
+        : "💨 Calm Breath";
+
+      // Stomach churning when apple passes through or won in game
+      if (stomachChurnBoost > 0) {
+        const churn = 1 + 0.1 * Math.sin(physTime * 14);
+        stomachMesh.scale.set(churn, 1 / Math.sqrt(churn), churn);
+      } else {
+        stomachMesh.scale.set(1, 1, 1);
+      }
+
+      // Directional Incoming/Outgoing Flow Arrows — ONLY shown when actively explaining (Act 2/3, Breath, or Run)!
+      const explainingFlow = !appleState.active && selectedOrganData && currentAct >= 2;
+      const flowLookTarget = new THREE.Vector3();
+      for (const item of pulseFlows) {
+        const showAction = (heartRateBoost > 0 && item.kind === "blood") || (deepBreathBoost > 0 && item.kind === "air");
+        const relevant = Boolean(selectedOrganData && item.owners && item.owners.includes(selectedOrganData.organId));
+        const shouldShow = showAction || (explainingFlow && relevant);
+        item.mesh.visible = shouldShow;
+        if (!shouldShow) continue;
+        const boost = item.kind === "blood" && heartRateBoost > 0 ? 3.0 : item.kind === "air" && deepBreathBoost > 0 ? 2.6 : 1.0;
+        const u = (item.offset + physTime * item.speed * boost) % 1.0;
+        item.curve.getPointAt(u, item.mesh.position);
+        const tan = item.curve.getTangentAt(u);
+        flowLookTarget.copy(item.mesh.position).add(tan);
+        item.mesh.lookAt(flowLookTarget);
+        item.mesh.scale.setScalar(showAction ? 1.45 : 1.15);
+      }
+
+      // "🍎 Eat!" Hybrid 3D Inside-the-Organ Tunnel Ride + One-Click 3D Cutaway
+      if (appleState.active) {
+        const stage = appleStages[appleState.stageIdx];
+        appleState.stageTime += dt;
+        if (appleState.stageTime >= stage.duration) {
+          appleState.stageIdx += 1;
+          appleState.stageTime = 0;
+          if (appleState.stageIdx >= appleStages.length) {
+            stopEatShow();
+          } else {
+            if (appleState.viewMode === "cutaway") setRoomEnvironment(true, appleStages[appleState.stageIdx].deckY);
+            updateTopBanner();
+          }
+        }
+        if (appleState.active) {
+          const st = appleStages[appleState.stageIdx];
+          const rawU = THREE.MathUtils.clamp(appleState.stageTime / st.duration, 0, 1);
+          const u = appleState.stageIdx === 1
+            ? rawU - 0.12 * Math.sin(rawU * Math.PI * 2)
+            : rawU;
+          const clampedU = THREE.MathUtils.clamp(u, 0, 1);
+
+          if (appleState.viewMode === "tunnel") {
+            // MODE 1: TRUE INSIDE-THE-ORGAN RIDE-ALONG TUNNEL!
+            const tunnelU = THREE.MathUtils.lerp(st.uStart, st.uEnd, clampedU);
+            const appleU = Math.min(0.995, tunnelU + 0.055);
+            const camU = Math.max(0.0, tunnelU);
+
+            tunnelCurve.getPointAt(appleU, tunnelAppleGroup.position);
+            const camPos = tunnelCurve.getPointAt(camU);
+            const lookPt = tunnelCurve.getPointAt(Math.min(0.999, appleU + 0.03));
+
+            // Gentle organic ride-along bobbing inside the tunnel
+            camPos.y += Math.sin(physTime * 2.4) * 0.12;
+            camPos.x += Math.cos(physTime * 1.7) * 0.08;
+            camera.position.lerp(camPos, 1 - Math.exp(-5.0 * dt));
+            camera.lookAt(lookPt);
+
+            // Interior tunnel lighting rides right beside the apple
+            tunnelLight.position.set(tunnelAppleGroup.position.x, tunnelAppleGroup.position.y + 0.6, tunnelAppleGroup.position.z + 1.8);
+
+            // Stage-specific 3D interior drama (whole apple -> churning & splitting into golden pearls!)
+            if (appleState.stageIdx === 0) {
+              tAppleBody.visible = true; tAppleStem.visible = true; tAppleLeaf.visible = true;
+              nutrientPearlsGroup.visible = false;
+              tunnelAppleGroup.scale.setScalar(1.0);
+              tunnelAppleGroup.rotation.y += dt * 1.8;
+              tunnelAppleGroup.rotation.x = Math.sin(physTime * 2.5) * 0.25;
+              tunnelPeristalsisRing.visible = true;
+              const ringU = Math.max(0.01, appleU - 0.025);
+              tunnelCurve.getPointAt(ringU, tunnelPeristalsisRing.position);
+              tunnelPeristalsisRing.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tunnelCurve.getTangentAt(ringU).normalize());
+              const sq = 0.92 + 0.12 * Math.sin(physTime * 8);
+              tunnelPeristalsisRing.scale.set(sq, sq, 1);
+            } else if (appleState.stageIdx === 1) {
+              // Inside Vaulted Stomach Cavern: tumble, churn, and break into glowing golden pearls!
+              tunnelPeristalsisRing.visible = false;
+              const swirl = Math.sin(clampedU * Math.PI) * 0.65;
+              tunnelAppleGroup.position.x += Math.cos(physTime * 4.2) * swirl;
+              tunnelAppleGroup.position.y += Math.sin(physTime * 4.2) * swirl * 0.55 - 0.35;
+              tunnelAppleGroup.rotation.z += dt * 3.8;
+              tunnelAppleGroup.rotation.x += dt * 2.2;
+              const breakProgress = THREE.MathUtils.smoothstep(clampedU, 0.45, 0.92);
+              tAppleBody.visible = breakProgress < 0.85;
+              tAppleStem.visible = breakProgress < 0.4;
+              tAppleLeaf.visible = breakProgress < 0.4;
+              tAppleBody.scale.setScalar(Math.max(0.2, 1.0 - breakProgress * 0.7));
+              nutrientPearlsGroup.visible = breakProgress > 0.2;
+              for (const np of nutrientPearls) {
+                const a = physTime * 3.6 + np.phase;
+                np.mesh.position.set(Math.cos(a) * np.radius * breakProgress, Math.sin(a * 1.3) * 0.3 * breakProgress, Math.sin(a) * np.radius * breakProgress);
+              }
+              stomachPool.material.emissiveIntensity = 0.45 + 0.25 * Math.sin(physTime * 6);
+              if (Math.random() < 0.3) spawnSparkles(tunnelAppleGroup.position, 1);
+            } else {
+              // Inside Small & Large Intestine Villi Tunnel: glowing nutrient pearl cluster gliding past villi!
+              tAppleBody.visible = false; tAppleStem.visible = false; tAppleLeaf.visible = false;
+              nutrientPearlsGroup.visible = true;
+              for (const np of nutrientPearls) {
+                const a = physTime * 2.8 + np.phase;
+                np.mesh.position.set(Math.cos(a) * np.radius * 0.8, Math.sin(a * 1.2) * 0.25, Math.sin(a) * np.radius * 0.8);
+              }
+              tunnelPeristalsisRing.visible = true;
+              const ringU = Math.max(0.01, appleU - 0.025);
+              tunnelCurve.getPointAt(ringU, tunnelPeristalsisRing.position);
+              tunnelPeristalsisRing.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tunnelCurve.getTangentAt(ringU).normalize());
+              const sq = 0.95 + 0.1 * Math.sin(physTime * 7);
+              tunnelPeristalsisRing.scale.set(sq, sq, 1);
+              if (appleState.stageIdx === 2 && Math.random() < 0.28) spawnSparkles(tunnelAppleGroup.position, 1);
+            }
+          } else {
+            // MODE 2: 3D SLICED-OPEN CUTAWAY IN THE BODY ROOM!
+            st.curve.getPointAt(clampedU, appleGroup.position);
+            // Dynamically align the cutaway clipping plane right along the active organ's front half
+            cutawayPlane.constant = appleGroup.position.z + 0.06;
+
+            if (appleState.stageIdx === 0) {
+              appleLeaf.visible = true;
+              appleBodyMat.color.setHex(0xfacc15);
+              appleGroup.scale.setScalar(st.radiusScale);
+              appleGroup.rotation.y += dt * 2.2;
+            } else if (appleState.stageIdx === 1) {
+              stomachChurnBoost = 0.5;
+              const swirl = Math.sin(clampedU * Math.PI) * 0.12;
+              appleGroup.position.x += Math.cos(physTime * 6.5) * swirl;
+              appleGroup.position.y += Math.sin(physTime * 6.5) * swirl * 0.7;
+              appleLeaf.visible = clampedU < 0.35;
+              appleBodyMat.color.lerpColors(new THREE.Color(0xfacc15), new THREE.Color(0xfb923c), clampedU);
+              const churnPulse = 1 + 0.12 * Math.sin(physTime * 12);
+              appleGroup.scale.set(st.radiusScale * churnPulse, st.radiusScale / churnPulse, st.radiusScale * churnPulse);
+              appleGroup.rotation.z += dt * 4.5;
+              if (Math.random() < 0.25) spawnSparkles(appleGroup.position, 1);
+            } else {
+              appleLeaf.visible = false;
+              appleBodyMat.color.setHex(appleState.stageIdx === 2 ? 0xfb923c : 0xd97706);
+              appleGroup.scale.setScalar(st.radiusScale);
+              if (appleState.stageIdx === 2 && Math.random() < 0.22) spawnSparkles(appleGroup.position, 1);
+            }
+
+            if (st.ringRadius > 0) {
+              peristalsisRing.visible = true;
+              const ringU = Math.max(0, clampedU - 0.035);
+              const tangent = st.curve.getTangentAt(ringU).normalize();
+              st.curve.getPointAt(ringU, peristalsisRing.position);
+              peristalsisRing.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangent);
+              const squeeze = 1 + 0.14 * Math.sin(physTime * 10);
+              peristalsisRing.scale.set(st.ringRadius * squeeze, st.ringRadius * squeeze, 1);
+            } else {
+              peristalsisRing.visible = false;
+            }
+
+            focusLight.position.set(appleGroup.position.x, appleGroup.position.y + 0.3, appleGroup.position.z + 1.4);
+            focusLight.intensity = 4.0;
+            const camZ = appleState.stageIdx === 0 ? 3.2 : appleState.stageIdx === 1 ? 3.8 : 4.2;
+            const trackPos = new THREE.Vector3(appleGroup.position.x * 0.45 + 0.35, Math.max(4.8, appleGroup.position.y + 0.15), camZ);
+            camera.position.lerp(trackPos, 1 - Math.exp(-3.0 * dt));
+            camera.lookAt(appleGroup.position);
+          }
+        }
+      }
+
+      // Sparkles
+      for (let i = sparkles.length - 1; i >= 0; i--) {
+        const s = sparkles[i];
+        s.life -= dt;
+        s.mesh.position.addScaledVector(s.vel, dt);
+        s.mesh.rotation.x += dt * 5; s.mesh.rotation.y += dt * 5;
+        s.mesh.scale.setScalar(Math.max(0.01, s.life));
+        if (s.life <= 0) { sparkleGroup.remove(s.mesh); sparkles.splice(i, 1); }
+      }
+
+      if (deckGroup.visible) deckGroup.position.y = THREE.MathUtils.lerp(deckGroup.position.y, deckTargetY, 1 - Math.exp(-8 * dt));
+
+      // Camera movement / Tour / Fly
+      const hasMove = ["w", "s", "a", "d", "q", "e"].some((k) => pressedKeys.has(k));
+      if (hasMove) {
+        flyState.active = false; setGuidedTour(false);
+        camera.getWorldDirection(forward);
+        right.crossVectors(forward, camera.up).normalize();
+        const step = moveSpeed * dt;
+        if (pressedKeys.has("w")) camera.position.addScaledVector(forward, step);
+        if (pressedKeys.has("s")) camera.position.addScaledVector(forward, -step);
+        if (pressedKeys.has("d")) camera.position.addScaledVector(right, step);
+        if (pressedKeys.has("a")) camera.position.addScaledVector(right, -step);
+        if (pressedKeys.has("e")) camera.position.y += step;
+        if (pressedKeys.has("q")) camera.position.y -= step;
+      } else if (tourState.active && !tourState.paused) {
+        tourState.actElapsed += dt;
+        const alpha = 1 - Math.exp(-3.2 * dt);
+        const desiredPos = tourState.goalPos.clone();
+        desiredPos.x += Math.sin(tourState.actElapsed * 0.55) * 0.14;
+        camera.position.lerp(desiredPos, alpha);
+        const lookMat = new THREE.Matrix4().lookAt(camera.position, tourState.goalTarget, new THREE.Vector3(0, 1, 0));
+        camera.quaternion.slerp(new THREE.Quaternion().setFromRotationMatrix(lookMat), alpha);
+        euler.setFromQuaternion(camera.quaternion, "YXZ");
+      } else if (flyState.active && !appleState.active) {
+        const alpha = 1 - Math.exp(-7.5 * dt);
+        camera.position.lerp(flyState.goalPos, alpha);
+        camera.quaternion.slerp(flyState.goalQuat, alpha);
+        if (camera.position.distanceTo(flyState.goalPos) < 0.01 && camera.quaternion.angleTo(flyState.goalQuat) < 0.005) {
+          camera.position.copy(flyState.goalPos);
+          camera.quaternion.copy(flyState.goalQuat);
+          euler.setFromQuaternion(camera.quaternion, "YXZ");
+          flyState.active = false;
+        }
+      }
+
+      if (hoverDirty && !isDragging) {
+        hoverDirty = false;
+        const hit = findOrganHit(hoverClientX, hoverClientY);
+        if (hit) {
+          hoverName.textContent = hit.object.userData.name;
+          hoverTooltip.style.transform = `translate3d(${hoverClientX + 14}px, ${hoverClientY + 14}px, 0)`;
+          hoverTooltip.classList.add("visible");
+        } else {
+          hoverTooltip.classList.remove("visible");
+        }
+      }
+
+      window.__bodyExplorerDebug = {
+        insideCavern: cavernGroup.visible,
+        selectedOrgan: selectedOrganId,
+        currentAct,
+        tourActive: tourState.active,
+        tourPaused: tourState.paused,
+        lastAudioSrc,
+        isAudioPlaying,
+        audioPaused: activeAudio ? activeAudio.paused : null,
+        bpm: currentBpm,
+        appleVisible: appleGroup.visible,
+        appleY: appleGroup.visible ? Number(appleGroup.position.y.toFixed(2)) : null,
+        camZ: Number(camera.position.z.toFixed(2)),
+      };
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

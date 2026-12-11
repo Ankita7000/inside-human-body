@@ -1,0 +1,28 @@
+# Environment & secrets
+.env
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Generated runtime artifacts & visual captures
+output/screenshots/
+output/events.jsonl
+output/*.tmp.html
+
+# Local walkthrough & interview notes
+docs/*walkthrough_script.md
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.idea/

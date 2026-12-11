@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "inside-human-body"
+version = "0.1.0"
+description = "Interactive 3D human body interior built with Three.js and a local Ollama agent loop"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "google-antigravity>=0.1.18",
+    "playwright>=1.48.0",
+    "pydantic>=2.7.0",
+    "rich>=13.7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
