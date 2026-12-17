@@ -8,7 +8,7 @@ Under the hood, it showcases a **100% offline, self-verifying local AI agent har
 
 ## Demo Video (Narrated Product + Engineering Walkthrough)
 
-<video src="https://raw.githubusercontent.com/Ankita7000/inside-human-body/main/output/videos/inside_human_body_demo.mp4" controls width="100%" poster="docs/architecture_infographic.png"></video>
+/Users/yuvraj/Ankita/AnkitaPublicProjects/GithubRepo/inside-human-body/output/videos/inside_human_body_demo.mp4
 
 > **Watch directly:** [▶ Inside Human Body — Narrated Demo (`output/videos/inside_human_body_demo.mp4`)](output/videos/inside_human_body_demo.mp4) · [WebM version](output/videos/inside_human_body_demo.webm)
 >
