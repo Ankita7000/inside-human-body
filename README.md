@@ -8,8 +8,11 @@ Under the hood, it showcases a **100% offline, self-verifying local AI agent har
 
 ## Demo Video (Narrated Product + Engineering Walkthrough)
 
-/Users/yuvraj/Ankita/AnkitaPublicProjects/GithubRepo/inside-human-body/output/videos/inside_human_body_demo.mp4
+https://github.com/user-attachments/assets/bbb83834-87bc-49c7-826f-f26039a471d3
 
+> **Download / local files:** [MP4 (`output/videos/inside_human_body_demo.mp4`)](output/videos/inside_human_body_demo.mp4) · [WebM](output/videos/inside_human_body_demo.webm)
+>
+> *(Recorded automatically by [`scripts/record_demo.py`](scripts/record_demo.py) in a single Playwright session with synced Kokoro `af_heart` voice-over muxed via `ffmpeg`.)*
 
 ---
 
