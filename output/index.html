@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -17,9 +18,12 @@
       --text-dim: #cbd5e1;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
-    html, body {
+    html,
+    body {
       margin: 0;
       padding: 0;
       width: 100%;
@@ -31,9 +35,23 @@
       user-select: none;
     }
 
-    canvas { position: fixed; inset: 0; display: block; }
-    #viewport { position: fixed; inset: 0; width: 100%; height: 100%; cursor: grab; }
-    #viewport.dragging { cursor: grabbing; }
+    canvas {
+      position: fixed;
+      inset: 0;
+      display: block;
+    }
+
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #viewport.dragging {
+      cursor: grabbing;
+    }
 
     /* Left Control Dock */
     .hud {
@@ -62,71 +80,148 @@
       font-weight: 800;
     }
 
-    .hud.collapsed .hud-header { border-bottom: none; }
-    .hud.collapsed .hud-body { display: none; }
+    .hud.collapsed .hud-header {
+      border-bottom: none;
+    }
 
-    .hud-title { display: flex; align-items: center; gap: 8px; }
+    .hud.collapsed .hud-body {
+      display: none;
+    }
+
+    .hud-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
     .hud-dot {
-      width: 9px; height: 9px; border-radius: 50%;
-      background: var(--rose); box-shadow: 0 0 10px var(--rose);
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--rose);
+      box-shadow: 0 0 10px var(--rose);
     }
 
     .collapse-btn {
       background: rgba(255, 255, 255, 0.09);
       border: 1px solid rgba(255, 255, 255, 0.16);
-      color: #fff; border-radius: 8px; width: 26px; height: 26px;
-      cursor: pointer; font-size: 15px; line-height: 22px; text-align: center;
+      color: #fff;
+      border-radius: 8px;
+      width: 26px;
+      height: 26px;
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 22px;
+      text-align: center;
     }
 
     .hud-body {
       padding: 11px 13px 13px;
-      display: flex; flex-direction: column; gap: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
       font-size: 12px;
     }
 
-    .control-group { display: flex; flex-direction: column; gap: 6px; }
-    .control-label {
-      display: flex; justify-content: space-between;
-      color: var(--text-dim); font-size: 10px; font-weight: 700;
-      text-transform: uppercase; letter-spacing: 0.06em;
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
 
-    .mode-switch, .station-row, .preset-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-dim);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .mode-switch,
+    .station-row,
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
     }
 
     .kid-actions {
-      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 5px;
     }
 
-    .mode-btn, .mini-btn, .preset-btn {
-      padding: 7px 8px; border-radius: 10px;
+    .mode-btn,
+    .mini-btn,
+    .preset-btn {
+      padding: 7px 8px;
+      border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.16);
       background: rgba(255, 255, 255, 0.07);
-      color: var(--text-main); font-size: 11.5px; font-weight: 700;
-      cursor: pointer; transition: all 0.15s ease;
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
     }
 
-    .mode-btn:hover, .mini-btn:hover, .preset-btn:hover { background: rgba(255, 255, 255, 0.15); }
-    .mode-btn.active, .preset-btn.active { background: rgba(56, 189, 248, 0.24); border-color: var(--accent); color: #fff; }
-    .mode-btn.game-active { background: rgba(251, 191, 36, 0.26); border-color: var(--gold); color: #fef3c7; }
-    .mini-btn.active { background: rgba(52, 211, 153, 0.22); border-color: var(--mint); color: #fff; }
+    .mode-btn:hover,
+    .mini-btn:hover,
+    .preset-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .mode-btn.active,
+    .preset-btn.active {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .mode-btn.game-active {
+      background: rgba(251, 191, 36, 0.26);
+      border-color: var(--gold);
+      color: #fef3c7;
+    }
+
+    .mini-btn.active {
+      background: rgba(52, 211, 153, 0.22);
+      border-color: var(--mint);
+      color: #fff;
+    }
 
     .kid-btn {
-      padding: 8px 4px; border-radius: 10px;
+      padding: 8px 4px;
+      border-radius: 10px;
       border: 1px solid rgba(251, 191, 36, 0.42);
       background: rgba(251, 191, 36, 0.14);
-      color: #fef3c7; font-size: 11.5px; font-weight: 800;
-      cursor: pointer; text-align: center;
+      color: #fef3c7;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
       transition: transform 0.12s ease, background 0.15s ease;
     }
 
-    .kid-btn:hover { background: rgba(251, 191, 36, 0.28); transform: translateY(-1px); }
-    .kid-btn.running { background: rgba(251, 113, 133, 0.35); border-color: var(--rose); color: #fff; }
+    .kid-btn:hover {
+      background: rgba(251, 191, 36, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .kid-btn.running {
+      background: rgba(251, 113, 133, 0.35);
+      border-color: var(--rose);
+      color: #fff;
+    }
 
     .controls-hint {
-      padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, 0.1);
-      color: var(--text-dim); font-size: 10.5px; line-height: 1.4;
+      padding-top: 7px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-dim);
+      font-size: 10.5px;
+      line-height: 1.4;
     }
 
     /* Top Center Banner (Tour / Kid Game / Live Action Status) */
@@ -152,24 +247,35 @@
       max-width: min(680px, calc(100vw - 320px));
     }
 
-    .top-banner.visible { display: flex; }
+    .top-banner.visible {
+      display: flex;
+    }
 
     .banner-badge {
-      padding: 3px 10px; border-radius: 999px;
+      padding: 3px 10px;
+      border-radius: 999px;
       background: rgba(251, 191, 36, 0.22);
       border: 1px solid rgba(251, 191, 36, 0.6);
-      color: #fde68a; font-size: 11.5px; white-space: nowrap;
+      color: #fde68a;
+      font-size: 11.5px;
+      white-space: nowrap;
     }
 
     .banner-btn {
       background: rgba(255, 255, 255, 0.12);
       border: 1px solid rgba(255, 255, 255, 0.24);
-      color: #fff; border-radius: 999px;
-      padding: 4px 12px; font-size: 11.5px; font-weight: 700;
-      cursor: pointer; white-space: nowrap;
+      color: #fff;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
     }
 
-    .banner-btn:hover { background: rgba(255, 255, 255, 0.24); }
+    .banner-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
 
     /* Live Vitals Pill (shows BPM during Run, Breath phase during Breath, Food stage during Eat) */
     .vitals-pill {
@@ -189,8 +295,13 @@
       z-index: 14;
     }
 
-    .vitals-bpm { color: #fda4af; }
-    .vitals-breath { color: #7dd3fc; }
+    .vitals-bpm {
+      color: #fda4af;
+    }
+
+    .vitals-breath {
+      color: #7dd3fc;
+    }
 
     /* Bottom-Center Live Subtitle Bar (shows exactly what Kokoro is saying) */
     .subtitle-bar {
@@ -213,7 +324,9 @@
       display: none;
     }
 
-    .subtitle-bar.visible { display: block; }
+    .subtitle-bar.visible {
+      display: block;
+    }
 
     /* Bottom-Right Clean Inspector Card */
     .inspector-card {
@@ -234,63 +347,186 @@
       display: none;
     }
 
-    .inspector-card.visible { display: block; }
+    .inspector-card.visible {
+      display: block;
+    }
 
-    .inspector-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-    .inspector-name { font-size: 19px; font-weight: 800; color: #fff; }
+    .inspector-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .inspector-name {
+      font-size: 19px;
+      font-weight: 800;
+      color: #fff;
+    }
+
     .inspector-system {
-      display: inline-block; margin-top: 4px; padding: 3px 9px; border-radius: 999px;
-      background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.45);
-      color: #7dd3fc; font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+      display: inline-block;
+      margin-top: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
     }
 
     .inspector-close {
-      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18);
-      color: #fff; border-radius: 8px; width: 28px; height: 28px; cursor: pointer; font-size: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border-radius: 8px;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      font-size: 16px;
     }
 
-    .act-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+    .act-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 12px;
+    }
+
     .act-tab {
-      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16);
-      color: var(--text-dim); border-radius: 9px; padding: 7px 6px;
-      font-size: 11.5px; font-weight: 700; cursor: pointer;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text-dim);
+      border-radius: 9px;
+      padding: 7px 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
     }
-    .act-tab.active { background: rgba(251, 191, 36, 0.22); border-color: var(--gold); color: #fef3c7; }
 
-    .inspector-fn { margin: 11px 0 0; color: #f1f5f9; font-size: 13.5px; line-height: 1.55; }
+    .act-tab.active {
+      background: rgba(251, 191, 36, 0.22);
+      border-color: var(--gold);
+      color: #fef3c7;
+    }
 
-    .inspector-section { margin-top: 11px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
-    .inspector-label { color: var(--text-dim); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 7px; }
-    .legend-list { display: flex; flex-direction: column; gap: 6px; }
+    .inspector-fn {
+      margin: 11px 0 0;
+      color: #f1f5f9;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+
+    .inspector-section {
+      margin-top: 11px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .inspector-label {
+      color: var(--text-dim);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 7px;
+    }
+
+    .legend-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
     .legend-item {
-      display: flex; align-items: flex-start; gap: 9px;
-      padding: 6px 8px; border-radius: 9px;
-      background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 12px; line-height: 1.38; color: #e2e8f0;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      line-height: 1.38;
+      color: #e2e8f0;
     }
+
     .legend-swatch {
-      width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; margin-top: 3px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 3px;
       box-shadow: 0 0 8px currentColor;
     }
-    .legend-swatch.arrow { border-radius: 2px; transform: rotate(45deg); width: 9px; height: 9px; margin-top: 4px; }
-    .legend-item strong { color: #fff; }
-    .chip-list { display: flex; flex-wrap: wrap; gap: 6px; }
-    .neighbor-chip {
-      padding: 5px 10px; border-radius: 999px;
-      background: rgba(52, 211, 153, 0.16); border: 1px solid rgba(52, 211, 153, 0.42);
-      color: #6ee7b7; font-size: 11.5px; font-weight: 700; cursor: pointer;
-    }
-    .neighbor-chip:hover { background: rgba(52, 211, 153, 0.3); color: #fff; }
 
-    .inspector-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 11px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+    .legend-swatch.arrow {
+      border-radius: 2px;
+      transform: rotate(45deg);
+      width: 9px;
+      height: 9px;
+      margin-top: 4px;
+    }
+
+    .legend-item strong {
+      color: #fff;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .neighbor-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      color: #6ee7b7;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .neighbor-chip:hover {
+      background: rgba(52, 211, 153, 0.3);
+      color: #fff;
+    }
+
+    .inspector-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 11px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
 
     .hover-tooltip {
-      position: fixed; top: 0; left: 0; padding: 6px 10px; border-radius: 10px;
-      background: rgba(16, 12, 26, 0.92); border: 1px solid rgba(56, 189, 248, 0.45);
-      color: #fff; font-size: 12px; font-weight: 700; pointer-events: none; z-index: 20;
-      display: none; align-items: center; gap: 7px; white-space: nowrap;
+      position: fixed;
+      top: 0;
+      left: 0;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(16, 12, 26, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      pointer-events: none;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
     }
-    .hover-tooltip.visible { display: flex; }
+
+    .hover-tooltip.visible {
+      display: flex;
+    }
   </style>
   <script type="importmap">
     {
@@ -300,6 +536,7 @@
     }
   </script>
 </head>
+
 <body>
   <div id="viewport"></div>
 
@@ -361,7 +598,8 @@
       </div>
 
       <div class="controls-hint">
-        Scroll or <code>+</code>/<code>−</code> zoom · Drag to look · <code>WASD</code> walk · <code>T</code> tour · <code>R</code> reset · <code>Space</code> pause
+        Scroll or <code>+</code>/<code>−</code> zoom · Drag to look · <code>WASD</code> walk · <code>T</code> tour ·
+        <code>R</code> reset · <code>Space</code> pause
       </div>
     </div>
   </aside>
@@ -374,7 +612,9 @@
   <div id="topBanner" class="top-banner" role="status">
     <span id="bannerBadge" class="banner-badge">★ 0 / 6</span>
     <span id="bannerText">Can you tap the Heart?</span>
-    <button id="bannerModeBtn" class="banner-btn" type="button" style="display:none;background:rgba(56,189,248,0.22);border-color:rgba(56,189,248,0.6);color:#e0f2fe;">Switch to Cutaway</button>
+    <button id="bannerModeBtn" class="banner-btn" type="button"
+      style="display:none;background:rgba(56,189,248,0.22);border-color:rgba(56,189,248,0.6);color:#e0f2fe;">Switch to
+      Cutaway</button>
     <button id="bannerActionBtn" class="banner-btn" type="button">Pause ⏸</button>
   </div>
 
@@ -1032,13 +1272,11 @@
 
     const tunnelWallMat = new THREE.MeshPhysicalMaterial({
       vertexColors: true,
-      emissive: 0x3b1222,
-      emissiveIntensity: 0.45,
-      roughness: 0.44,
-      sheen: 0.6,
+      roughness: 0.42,
+      sheen: 0.55,
       sheenColor: new THREE.Color(0xffb4c4),
-      clearcoat: 0.45,
-      side: THREE.DoubleSide,
+      clearcoat: 0.5,
+      side: THREE.BackSide,
     });
     const tunnelWallMesh = new THREE.Mesh(createInteriorTunnelGeometry(tunnelCurve, 180, 32), tunnelWallMat);
     digestiveTunnelGroup.add(tunnelWallMesh);
@@ -1264,7 +1502,7 @@
           osc.start(audioCtx.currentTime + idx * 0.09);
           osc.stop(audioCtx.currentTime + idx * 0.09 + dur);
         });
-      } catch (_) {}
+      } catch (_) { }
     }
 
     // --- 12. 100% Kokoro Voice-Over Engine with REAL Pause / Resume & Subtitles ---
@@ -1301,7 +1539,7 @@
 
     function resumeVoice() {
       if (activeAudio && activeAudio.paused && !activeAudio.ended) {
-        activeAudio.play().then(() => { isAudioPlaying = true; }).catch(() => {});
+        activeAudio.play().then(() => { isAudioPlaying = true; }).catch(() => { });
       }
       if ("speechSynthesis" in window && window.speechSynthesis.paused) {
         window.speechSynthesis.resume();
@@ -1323,44 +1561,50 @@
       subtitleBar.classList.add("visible");
       const myToken = speakToken;
 
-      return new Promise(async (resolve) => {
+      return new Promise((resolve) => {
         const done = () => {
           if (myToken === speakToken) isAudioPlaying = false;
           resolve();
         };
+        const fallbackBrowserSpeech = () => {
+          if (myToken !== speakToken) return resolve();
+          if ("speechSynthesis" in window) {
+            lastAudioSrc = "speechSynthesis";
+            isAudioPlaying = true;
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.rate = 0.98;
+            utter.onend = done;
+            utter.onerror = done;
+            window.speechSynthesis.speak(utter);
+            return;
+          }
+          done();
+        };
+
         if (clipKey) {
           const wavUrl = `audio/${clipKey}.wav`;
-          try {
-            const res = await fetch(wavUrl, { method: "HEAD" });
-            if (myToken !== speakToken) return resolve();
-            if (res.ok) {
-              const audio = new Audio(wavUrl);
-              activeAudio = audio;
-              lastAudioSrc = wavUrl;
-              isAudioPlaying = true;
-              audio.onended = done;
-              audio.onerror = done;
-              try {
-                await audio.play();
-                return;
-              } catch (_) {
-                return done();
-              }
-            }
-          } catch (_) {}
-        }
-        if (myToken !== speakToken) return resolve();
-        if ("speechSynthesis" in window) {
-          lastAudioSrc = "speechSynthesis";
+          const audio = new Audio(wavUrl);
+          activeAudio = audio;
+          lastAudioSrc = wavUrl;
           isAudioPlaying = true;
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.rate = 0.98;
-          utter.onend = done;
-          utter.onerror = done;
-          window.speechSynthesis.speak(utter);
+          audio.onended = done;
+          audio.onerror = () => {
+            if (myToken !== speakToken) return resolve();
+            activeAudio = null;
+            fallbackBrowserSpeech();
+          };
+          const playPromise = audio.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {
+              // If autoplay was blocked or file failed before play, only fallback if audio errored
+              if (myToken !== speakToken) return resolve();
+              if (audio.error) fallbackBrowserSpeech();
+              else done();
+            });
+          }
           return;
         }
-        done();
+        fallbackBrowserSpeech();
       });
     }
 
@@ -2324,7 +2568,7 @@
 
             focusLight.position.set(appleGroup.position.x, appleGroup.position.y + 0.3, appleGroup.position.z + 1.4);
             focusLight.intensity = 4.0;
-            const camZ = appleState.stageIdx === 0 ? 3.2 : appleState.stageIdx === 1 ? 3.8 : 4.2;
+            const camZ = appleState.stageIdx === 0 ? 2.45 : appleState.stageIdx === 1 ? 2.85 : 3.45;
             const trackPos = new THREE.Vector3(appleGroup.position.x * 0.45 + 0.35, Math.max(4.8, appleGroup.position.y + 0.15), camZ);
             camera.position.lerp(trackPos, 1 - Math.exp(-3.0 * dt));
             camera.lookAt(appleGroup.position);
@@ -2411,4 +2655,5 @@
     animate();
   </script>
 </body>
+
 </html>
